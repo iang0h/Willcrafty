@@ -135,13 +135,23 @@ initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
 form.addEventListener("submit", event => event.preventDefault());
 
 function bindEvents() {
-  document.querySelector(".nav-toggle").addEventListener("click", () => {
-    document.body.classList.toggle("nav-open");
+  const toggle = document.querySelector(".nav-toggle");
+  function menu(open) {
+    document.body.classList.toggle("nav-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  menu(false);
+  toggle.addEventListener("click", () => menu(!document.body.classList.contains("nav-open")));
+  document.querySelectorAll(".main-nav a, .brand, .resume").forEach(link => {
+    link.addEventListener("click", () => menu(false));
   });
-
-  document.querySelectorAll(".main-nav a").forEach((link) => {
-    link.addEventListener("click", () => document.body.classList.remove("nav-open"));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+      menu(false);
+      toggle.focus();
+    }
   });
+  matchMedia("(max-width: 920px)").addEventListener("change", () => menu(false));
 
   form.addEventListener("input", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
   form.addEventListener("change", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
