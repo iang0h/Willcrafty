@@ -175,8 +175,10 @@ function bindEvents() {
         !confirm("Replace your current percentages with an equal split?")) return;
     acknowledged.clear();
     fields.forEach((field,i) => field.value = values[i]);
-    rounding.textContent = 10000 % fields.length
-      ? "To total 100%, the first " + (10000 % fields.length) + " in the list receive an extra 0.01 percentage point each." : "";
+    const extra = 10000 % fields.length;
+    rounding.textContent = extra === 1
+      ? "The first person gets an extra 0.01 percentage point to make 100%."
+      : extra ? "The first " + extra + " people each get an extra 0.01 percentage point to make 100%." : "";
     updateComputedPanels(true);
   });
   form.addEventListener("change", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
@@ -388,7 +390,7 @@ function renderOverview(will, result) {
     title.textContent = stepButtons[index].textContent;
     const detail = document.createElement("span");
     const issue = result.issues.find(i => i.step === index);
-    detail.textContent = issue?.message || summary || "None added";
+    detail.textContent = issue ? result.issues.filter(i => i.step === index).map(i => i.message).join(" ") : summary || "None added";
     const action = document.createElement("b");
     action.textContent = issue ? "Fix →" : "Edit";
     row.classList.toggle("incomplete", !!issue);
@@ -407,7 +409,16 @@ function renderOverview(will, result) {
 }
 
 function renderValidation(result) {
-  renderValidationPanel(document, validationPanel, result);
+  if (result.isValid) {
+    renderValidationPanel(document, validationPanel, result);
+    return;
+  }
+  const notice = document.createElement("p");
+  notice.className = "step-alert";
+  const count = new Set(result.issues.map(issue => issue.step)).size;
+  notice.textContent = count === 1 ? "One section needs attention before download." :
+    count + " sections need attention before download. Select Fix to review each one.";
+  validationPanel.replaceChildren(notice);
 }
 
 function renderPlanRecommendation(will) {

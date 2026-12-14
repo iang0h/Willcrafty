@@ -185,7 +185,7 @@ export function initVault({ readWill, restoreWill, getStep }) {
     const toFile = event.submitter === backup;
     if (saving && !toFile && saved && !confirm("Replace the saved draft in this browser with this version?")) return;
     const source = file.files[0];
-    if (!saving && !confirm("Opening a draft replaces the current form, including unsaved changes. Continue?")) return;
+    if (!saving && dirty && !confirm("Opening a draft replaces the current form, including unsaved changes. Continue?")) return;
     const version = revision;
     const expected = saved;
     const optIn = auto.checked && navigator.locks && !source;

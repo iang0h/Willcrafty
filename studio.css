@@ -163,3 +163,12 @@ input:focus,select:focus,textarea:focus {border-color:var(--brand-strong);box-sh
  .form-step-header.inline .button {width:auto}
  .review-actions {display:grid;grid-template-columns:1fr}
 }
+#create .builder-heading {display:flex}
+@media(max-width:640px){
+ #create h2 {font-size:34px}
+ #create .builder-heading {margin-bottom:14px}
+ #create .step-nav button {min-height:42px;font-weight:650}
+ #create label,.notify-dialog label {color:var(--ink);font-weight:600}
+ #create input,#create textarea,#create select,.notify-dialog input {font-weight:450}
+ #create .form-step-header {margin-bottom:18px}
+}
