@@ -21,10 +21,10 @@ export const pricingPlans = [
     price: 149,
     cadence: "one-time",
     tagline: "Execution pack for people who want a cleaner signing workflow.",
-    cta: "Request Plus",
+    cta: "Get Plus",
     bestFor: "Better handoff to witnesses and executor",
     features: [
-      "Premium formatted will pack",
+      "Printable signing companion",
       "Witness checklist",
       "Executor letter",
       "Asset inventory worksheet",

@@ -10,7 +10,6 @@
     <title>WillCrafty | Your will, your way</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#0ABAB5">
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="stylesheet" href="styles.css">
     <script type="application/ld+json">
       {
@@ -127,14 +126,13 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
-        <a href="#home">Home</a>
-        <a href="#create">Create Will</a>
-        <a href="#agent">AI Help</a>
+        <a href="#create">My will</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#security">Privacy</a>
+        <a href="#agent">Ask AI</a>
         <a href="#pricing">Pricing</a>
-        <a href="#security">Security</a>
-        <a href="brand-guidelines.html">Brand</a>
       </nav>
-
+      <button class="button secondary resume" data-vault="open">Resume draft</button>
       <button class="nav-toggle" type="button" aria-label="Toggle navigation">
         <span></span>
         <span></span>
@@ -142,115 +140,173 @@
     </header>
 
     <main>
-      <section class="hero section" id="home" data-animate>
-        <div class="hero-copy">
-          <p class="eyebrow">No cost. No catch. Just peace of mind.</p>
-          <h1>Your will, your way.</h1>
-          <p class="hero-lede">
-            Quick, clear, and completely free. Leave no loose ends with a guided estate plan that helps your loved ones understand what matters most.
-          </p>
-
-          <div class="hero-actions">
-            <a class="button primary" href="#create">Start your will today</a>
-            <a class="button secondary" href="#how-it-works">See how it works</a>
-          </div>
-
-          <dl class="trust-row" aria-label="WillCrafty trust promises">
-            <div>
-              <dt>Free</dt>
-              <dd>No hidden fees</dd>
-            </div>
-            <div>
-              <dt>Private</dt>
-              <dd>No server storage</dd>
-            </div>
-            <div>
-              <dt>Flexible</dt>
-              <dd>PDF, Word, text</dd>
-            </div>
-          </dl>
+      <section class="section builder-section" id="create" data-animate>
+        <div class="builder-heading">
+          <h2>My will</h2>
+          <button type="button" class="button secondary" data-vault="save">Save draft</button>
         </div>
+        <div class="builder-app">
+          <aside class="builder-rail" aria-label="Will creation progress">
+            <div class="progress-ring" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <circle class="ring-track" cx="60" cy="60" r="48"></circle>
+                <circle class="ring-fill" cx="60" cy="60" r="48"></circle>
+              </svg>
+              <strong id="completionScore">0%</strong>
+            </div>
+            <ol class="step-nav">
+              <li><button class="active" type="button" data-step-target="0">Personal</button></li>
+              <li><button type="button" data-step-target="1">Executor</button></li>
+              <li><button type="button" data-step-target="2">Beneficiaries</button></li>
+              <li><button type="button" data-step-target="3">Assets</button></li>
+              <li><button type="button" data-step-target="4">Wishes</button></li>
+              <li><button type="button" data-step-target="5">Review</button></li>
+            </ol>
+            <div class="prep-card">
+              <strong>Before you start</strong>
+              <p>Have your executor, beneficiaries, rough asset list, and signing jurisdiction ready.</p>
+            </div>
+          </aside>
 
-        <div class="hero-visual" aria-label="WillCrafty app preview">
-          <div class="browser-card floating-card">
-            <div class="browser-bar">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-            <div class="preview-shell">
-              <div class="preview-sidebar">
-                <div class="mini-logo"></div>
-                <span class="active"></span>
-                <span></span>
-                <span></span>
-                <span></span>
+          <form class="will-form" id="willForm">
+            <section class="form-step active" data-step="0">
+              <div class="form-step-header">
+                <span>Step 1</span>
+                <h3>Tell us about you.</h3>
               </div>
-              <div class="preview-content">
-                <div class="preview-topline"></div>
-                <div class="preview-title"></div>
-                <div class="preview-grid">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
-                <div class="preview-document">
-                  <strong>LAST WILL AND TESTAMENT</strong>
-                  <small>Prepared privately in this browser</small>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </div>
+              <div class="field-grid">
+                <label>
+                  Full legal name
+                  <input name="testator.fullName" autocomplete="name" required placeholder="Maya Tan">
+                </label>
+                <label>
+                  Date of birth
+                  <input name="testator.dateOfBirth" type="date" required>
+                </label>
+                <label class="wide">
+                  Current address
+                  <input name="testator.address" autocomplete="street-address" required placeholder="21 Marina View, Singapore">
+                </label>
+                <label>
+                  Jurisdiction
+                  <select name="testator.jurisdiction" required>
+                    <option value="">Choose a jurisdiction</option><option>Malaysia</option><option>Singapore</option>
+                    <option>United States</option>
+                    <option>United Kingdom</option>
+                    <option>Australia</option>
+                    <option>Canada</option>
+                    <option>Other jurisdiction</option>
+                  </select>
+                </label>
               </div>
-            </div>
-          </div>
+            </section>
 
-          <div class="phone-card floating-card delay">
-            <div class="phone-speaker"></div>
-            <div class="phone-logo">
-              <span class="brand-mark compact" aria-hidden="true">
-                <svg viewBox="0 0 48 48">
-                  <path d="M13.5 6.5h17.2L38 13.9V41c0 1.9-1.6 3.5-3.5 3.5h-21A3.5 3.5 0 0 1 10 41V10a3.5 3.5 0 0 1 3.5-3.5Z"></path>
-                  <path d="M30.7 7v8.5H39"></path>
-                  <path d="m15.5 27.5 3.9-10.2 5 14.6 5.4-14.6 3.8 10.2"></path>
-                  <path d="M16 36c4.4-4.2 8.5-4.2 12.3 0 2 2.2 4.8 2 8.1-.5"></path>
-                </svg>
-              </span>
-              WillCrafty
+            <section class="form-step" data-step="1">
+              <div class="form-step-header">
+                <span>Step 2</span>
+                <h3>Name your executor.</h3>
+              </div>
+              <div class="field-grid">
+                <label>
+                  Executor full name
+                  <input name="executor.fullName" required placeholder="Avery Lim">
+                </label>
+                <label>
+                  Relationship
+                  <input name="executor.relationship" required placeholder="Sibling">
+                </label>
+              </div>
+            </section>
+
+            <section class="form-step" data-step="2">
+              <div class="form-step-header inline">
+                <div>
+                  <span>Step 3</span>
+                  <h3>Add beneficiaries.</h3>
+                </div>
+                <button class="button small" type="button" id="addBeneficiary">Add beneficiary</button>
+              </div>
+              <div class="repeater" id="beneficiaries"></div><p id="allocation" role="status"></p>
+            </section>
+
+            <section class="form-step" data-step="3">
+              <div class="form-step-header inline">
+                <div>
+                  <span>Step 4</span>
+                  <h3>List assets or gifts.</h3>
+                </div>
+                <button class="button small" type="button" id="addAsset">Add asset</button>
+              </div>
+              <p>Optional. These gifts come before the percentage split of your remaining estate.</p><div class="repeater" id="assets"></div>
+            </section>
+
+            <section class="form-step" data-step="4">
+              <div class="form-step-header inline">
+                <div>
+                  <span>Step 5</span>
+                  <h3>Guardians and personal wishes.</h3>
+                </div>
+                <button class="button small" type="button" id="addGuardian">Add guardian</button>
+              </div>
+              <div class="repeater" id="guardians"></div>
+              <label class="textarea-label">
+                Personal wishes
+                <textarea name="wishes" rows="6" placeholder="Memorial preferences, messages to loved ones, care instructions, or other wishes."></textarea>
+              </label>
+            </section>
+
+            <section class="form-step review-step" data-step="5">
+              <div class="form-step-header">
+                <span>Step 6</span>
+                <h3>Review your draft.</h3>
+              </div>
+              <div class="review-actions">
+                <button class="button primary" type="button" id="downloadPdf">Print / Save PDF</button>
+                <button class="button secondary" type="button" id="downloadWord">Download Word</button>
+                <button class="button secondary" type="button" id="downloadText">Download text</button>
+              </div>
+              <div class="validation-panel" id="validationPanel"></div>
+              <div class="plan-recommendation" id="planRecommendation" hidden></div>
+              <pre class="will-preview" id="willPreview" aria-label="Generated will preview"></pre>
+              <div class="notify-panel">
+                <h4>Beneficiary notifications</h4>
+                <p>Prepare acknowledgement emails for beneficiaries. WillCrafty opens your mail client and does not send messages itself.</p>
+                <div id="notificationList"></div>
+              </div>
+            </section>
+
+            <div class="form-controls">
+              <button class="button secondary" type="button" id="prevStep">Back</button>
+              <button class="button primary" type="button" id="nextStep">Continue</button>
             </div>
-            <h2>92%</h2>
-            <p>Will draft complete</p>
-            <div class="phone-progress"><span></span></div>
-          </div>
+          </form>
         </div>
       </section>
 
-      <section class="section trust-pathway" aria-label="WillCrafty process">
-        <div class="pathway-copy">
-          <p class="eyebrow">How WillCrafty works</p>
-          <h2>Private draft first. Proper execution next.</h2>
+
+      <section class="hero section" id="home" data-animate>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span>Free online will builder</p>
+          <h1>Your will,<br><em>your way.</em></h1>
+          <p class="hero-lede">Put your wishes into words for the people you love. Create a private will draft in six guided steps.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#create">Create my will <span aria-hidden="true">→</span></a>
+            <a class="tour" href="#onboarding">Watch the guide</a>
+          </div>
+          <p class="promises">✓ &nbsp;No account &nbsp; &nbsp; ✓ &nbsp;Free downloads &nbsp; &nbsp; ✓ &nbsp;No ads</p>
         </div>
-        <div class="pathway-grid">
-          <article>
-            <span>01</span>
-            <strong>Answer guided questions</strong>
-            <p>Build the will draft in a calm browser-only flow.</p>
-          </article>
-          <article>
-            <span>02</span>
-            <strong>Review local signing rules</strong>
-            <p>See jurisdiction reminders before you download.</p>
-          </article>
-          <article>
-            <span>03</span>
-            <strong>Print and sign properly</strong>
-            <p>Use competent adult witnesses who are not beneficiaries.</p>
-          </article>
-          <article>
-            <span>04</span>
-            <strong>Store and notify</strong>
-            <p>Keep the signed original safe and prepare notification emails.</p>
-          </article>
+        <img class="meadow" src="meadow.svg" width="600" height="540" alt="A winding path through sunlit hills to a cottage">
+      </section>
+
+      <section class="journey" id="how-it-works">
+        <div class="section">
+          <p class="eyebrow">How it works</p>
+          <h2>From first draft to signature</h2>
+          <div class="sequence">
+            <article><b>01</b><h3>Name your people</h3><p>Choose an executor and the people you want to inherit.</p></article>
+            <article><b>02</b><h3>Decide who gets what</h3><p>Divide your estate and leave specific gifts or personal notes.</p></article>
+            <article><b>03</b><h3>Review and sign</h3><p>Download your draft. Check local law before printing, signing and arranging witnesses.</p></article>
+          </div>
         </div>
       </section>
 
@@ -302,50 +358,17 @@
         </div>
       </section>
 
-      <section class="section split-section" id="how-it-works" data-animate>
-        <div class="section-media visual-card">
-          <div class="step-stack">
-            <span class="step-pill active">1 Personal info</span>
-            <span class="step-pill">2 Beneficiaries</span>
-            <span class="step-pill">3 Assets</span>
-            <span class="step-pill">4 Review</span>
-          </div>
-        </div>
-        <div class="section-copy">
-          <p class="eyebrow">Fast & foolproof</p>
-          <h2>Create your will in minutes with a guided flow.</h2>
-          <p>
-            WillCrafty breaks the hard parts into simple steps: who you are, who should receive what, who should carry out your wishes, and what needs to be signed.
-          </p>
-        </div>
-      </section>
-
-      <section class="section split-section reverse" data-animate>
-        <div class="section-copy">
-          <p class="eyebrow">Legally mindful</p>
-          <h2>Jurisdiction-aware disclaimers without legal fog.</h2>
-          <p>
-            The app adds a practical signing reminder based on your jurisdiction, including witness expectations and a clear note to review local law before signing.
-          </p>
-        </div>
-        <div class="section-media visual-card law-card">
-          <span>Singapore</span>
-          <strong>Witnesses cannot be beneficiaries.</strong>
-          <small>Review before signing. Print, sign, and keep safely.</small>
-        </div>
-      </section>
-
       <section class="section split-section" id="security" data-animate>
         <div class="section-media visual-card security-card">
           <span class="lock-orbit"></span>
           <strong>Private by default</strong>
-          <p>No account required. No server database. Your draft lives in memory until you download it.</p>
+          <p>Save with a passphrase only you know.</p>
         </div>
         <div class="section-copy">
           <p class="eyebrow">Secure & simple</p>
-          <h2>No data stored means fewer loose ends.</h2>
+          <h2>Your draft stays with you.</h2>
           <p>
-            This static version runs in your browser. It does not send your will to WillCrafty servers. Download your draft when you are ready, then close the tab.
+            Save an encrypted copy in your browser or download an encrypted backup. Save again after edits. Ordinary PDF, Word and text downloads are unencrypted.
           </p>
         </div>
       </section>
@@ -380,8 +403,8 @@
 
       <section class="section pricing-section" id="pricing" data-animate>
         <div class="pricing-heading">
-          <p class="eyebrow">Simple monetisation</p>
-          <h2>Create free. Pay for confidence.</h2>
+          <p class="eyebrow">Optional support</p>
+          <h2>Draft for free.</h2>
           <p>
             WillCrafty keeps the basic draft free, then charges only for execution support, human review, and family planning workflows.
           </p>
@@ -391,164 +414,7 @@
 
         <div class="pricing-note">
           <strong>No hidden catch.</strong>
-          <span>Custody, trust planning, payment checkout, and legal services require proper operations and professional review before launch.</span>
-        </div>
-      </section>
-
-      <section class="section builder-section" id="create" data-animate>
-        <div class="builder-heading">
-          <a class="home-link" href="#home">Go to home page</a>
-          <p class="eyebrow">Create your will</p>
-          <h2>Craft your legacy in a calm, guided workspace.</h2>
-          <p>
-            Complete each step, review the generated will, and download it as PDF, Word, or plain text. Nothing is saved to a server.
-          </p>
-          <div class="builder-metrics" aria-label="Create will workspace promises">
-            <span><strong>No account</strong> Browser-only draft</span>
-            <span><strong>6 steps</strong> Clear progress</span>
-            <span><strong>3 exports</strong> PDF, Word, text</span>
-          </div>
-        </div>
-
-        <div class="builder-app">
-          <aside class="builder-rail" aria-label="Will creation progress">
-            <div class="progress-ring" aria-hidden="true">
-              <svg viewBox="0 0 120 120">
-                <circle class="ring-track" cx="60" cy="60" r="48"></circle>
-                <circle class="ring-fill" cx="60" cy="60" r="48"></circle>
-              </svg>
-              <strong id="completionScore">0%</strong>
-            </div>
-            <ol class="step-nav">
-              <li><button class="active" type="button" data-step-target="0">Personal</button></li>
-              <li><button type="button" data-step-target="1">Executor</button></li>
-              <li><button type="button" data-step-target="2">Beneficiaries</button></li>
-              <li><button type="button" data-step-target="3">Assets</button></li>
-              <li><button type="button" data-step-target="4">Wishes</button></li>
-              <li><button type="button" data-step-target="5">Review</button></li>
-            </ol>
-            <div class="prep-card">
-              <strong>Before you start</strong>
-              <p>Have your executor, beneficiaries, rough asset list, and signing jurisdiction ready.</p>
-            </div>
-          </aside>
-
-          <form class="will-form" id="willForm">
-            <section class="form-step active" data-step="0">
-              <div class="form-step-header">
-                <span>Step 1</span>
-                <h3>Tell us about you.</h3>
-              </div>
-              <div class="field-grid">
-                <label>
-                  Full legal name
-                  <input name="testator.fullName" autocomplete="name" required placeholder="Maya Tan">
-                </label>
-                <label>
-                  Date of birth
-                  <input name="testator.dateOfBirth" type="date" required>
-                </label>
-                <label class="wide">
-                  Current address
-                  <input name="testator.address" autocomplete="street-address" required placeholder="21 Marina View, Singapore">
-                </label>
-                <label>
-                  Jurisdiction
-                  <select name="testator.jurisdiction" required>
-                    <option>Singapore</option>
-                    <option>United States</option>
-                    <option>United Kingdom</option>
-                    <option>Australia</option>
-                    <option>Canada</option>
-                    <option>Other jurisdiction</option>
-                  </select>
-                </label>
-              </div>
-            </section>
-
-            <section class="form-step" data-step="1">
-              <div class="form-step-header">
-                <span>Step 2</span>
-                <h3>Name your executor.</h3>
-              </div>
-              <div class="field-grid">
-                <label>
-                  Executor full name
-                  <input name="executor.fullName" required placeholder="Avery Lim">
-                </label>
-                <label>
-                  Relationship
-                  <input name="executor.relationship" required placeholder="Sibling">
-                </label>
-                <label class="wide">
-                  Executor email
-                  <input name="executor.email" type="text" inputmode="email" autocomplete="email" required placeholder="avery@example.com">
-                </label>
-              </div>
-            </section>
-
-            <section class="form-step" data-step="2">
-              <div class="form-step-header inline">
-                <div>
-                  <span>Step 3</span>
-                  <h3>Add beneficiaries.</h3>
-                </div>
-                <button class="button small" type="button" id="addBeneficiary">Add beneficiary</button>
-              </div>
-              <div class="repeater" id="beneficiaries"></div>
-            </section>
-
-            <section class="form-step" data-step="3">
-              <div class="form-step-header inline">
-                <div>
-                  <span>Step 4</span>
-                  <h3>List assets or gifts.</h3>
-                </div>
-                <button class="button small" type="button" id="addAsset">Add asset</button>
-              </div>
-              <div class="repeater" id="assets"></div>
-            </section>
-
-            <section class="form-step" data-step="4">
-              <div class="form-step-header inline">
-                <div>
-                  <span>Step 5</span>
-                  <h3>Guardians and personal wishes.</h3>
-                </div>
-                <button class="button small" type="button" id="addGuardian">Add guardian</button>
-              </div>
-              <div class="repeater" id="guardians"></div>
-              <label class="textarea-label">
-                Personal wishes
-                <textarea name="wishes" rows="6" placeholder="Memorial preferences, messages to loved ones, care instructions, or other wishes."></textarea>
-              </label>
-            </section>
-
-            <section class="form-step review-step" data-step="5">
-              <div class="form-step-header">
-                <span>Step 6</span>
-                <h3>Review, download, and notify.</h3>
-              </div>
-              <div class="review-actions">
-                <button class="button primary" type="button" id="downloadPdf">Download PDF</button>
-                <button class="button secondary" type="button" id="downloadWord">Download Word</button>
-                <button class="button secondary" type="button" id="downloadText">Download text</button>
-              </div>
-              <div class="validation-panel" id="validationPanel"></div>
-              <div class="plan-recommendation" id="planRecommendation"></div>
-              <pre class="will-preview" id="willPreview" aria-label="Generated will preview"></pre>
-              <div class="notify-panel">
-                <h4>Beneficiary notifications</h4>
-                <p>Prepare acknowledgement emails for beneficiaries. This static app opens your mail client and does not send messages itself.</p>
-                <div id="notificationList"></div>
-              </div>
-            </section>
-
-            <div class="form-controls">
-              <button class="button secondary" type="button" id="prevStep">Back</button>
-              <button class="button primary" type="button" id="nextStep">Continue</button>
-            </div>
-          </form>
+          <span>Plus is a downloadable signing companion. Ask about availability before booking professional or family services.</span>
         </div>
       </section>
 
@@ -585,10 +451,10 @@
         </label>
         <label>
           Email
-          <input id="planLeadEmail" type="text" inputmode="email" autocomplete="email" placeholder="maya@example.com">
+          <input id="planLeadEmail" type="email" inputmode="email" autocomplete="email" placeholder="maya@example.com">
         </label>
         <label>
-          Notes
+          Notes for email only · Leave out private details
           <textarea id="planLeadNotes" rows="5" placeholder="Tell us what you need help reviewing."></textarea>
         </label>
         <div class="dialog-actions">
@@ -601,6 +467,7 @@
 
     <div class="print-document" id="printDocument"></div>
 
+    <script type="module" src="payment.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>

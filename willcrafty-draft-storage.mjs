@@ -1,0 +1,56 @@
+const encoder = new TextEncoder();
+export const maxBytes = 2_000_000;
+
+function encode(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(binary);
+}
+
+function decode(str) {
+  if (typeof str !== "string") throw new Error("Invalid data");
+  return Uint8Array.from(atob(str), c => c.charCodeAt(0));
+}
+
+async function keyFor(passphrase, salt) {
+  if (passphrase.trim().length < 12) throw new Error("Short passphrase");
+  const material = await crypto.subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+    material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
+  );
+}
+
+function validate({ will, step }) {
+  const record = item => item && typeof item === "object" && !Array.isArray(item)
+    && Object.entries(item).every(([k, v]) => /^[a-z][a-zA-Z]*$/.test(k) && typeof v === "string");
+  if (!Number.isInteger(step) || step < 0 || step > 5 ||
+      !record(will.testator) || !record(will.executor) || typeof will.wishes !== "string" ||
+      ![will.beneficiaries, will.assets, will.guardians].every(rows =>
+        Array.isArray(rows) && rows.length <= 500 && rows.every(record))) {
+    throw new Error("Invalid draft");
+  }
+  return { will, step };
+}
+
+export async function sealDraft(draft, passphrase) {
+  const data = encoder.encode(JSON.stringify(validate(draft)));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFor(passphrase, salt), data);
+  const output = JSON.stringify({ v: 1, salt: encode(salt), iv: encode(iv), data: encode(new Uint8Array(encrypted)) });
+  if (output.length > maxBytes) throw new Error("Draft too large");
+  return output;
+}
+
+export async function unlockDraft(text, passphrase) {
+  if (text.length > maxBytes) throw new Error("Invalid size");
+  const payload = JSON.parse(text);
+  const salt = decode(payload.salt);
+  const iv = decode(payload.iv);
+  if (payload.v !== 1 || salt.length !== 16 || iv.length !== 12) throw new Error("Invalid file");
+  const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await keyFor(passphrase, salt), decode(payload.data));
+  return validate(JSON.parse(new TextDecoder().decode(data)));
+}

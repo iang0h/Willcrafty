@@ -99,3 +99,38 @@ test("generateFileName produces a safe dated filename", () => {
     "willcrafty-maya-tan-2026-05-12.pdf",
   );
 });
+
+test("share checks reject offsetting, empty or overprecise allocations", () => {
+  for (const shares of [[-10, 110], [100, ""], [99.999, 0.001], [100, "abc"], [0, 100]]) {
+    const beneficiaries = completeWill.beneficiaries.map((person, i) => ({ ...person, share: shares[i] }));
+    assert.equal(validateWill({ ...completeWill, beneficiaries }).isValid, false);
+  }
+  const beneficiaries = ["33.33", "33.33", "33.34"].map((share, i) => ({ fullName: "Person " + i, share }));
+  assert.equal(validateWill({ ...completeWill, beneficiaries }).isValid, true);
+});
+
+test("specific gifts never silently replace blank or zero shares with 100 percent", () => {
+  for (const share of ["", 0, "101", "1e2"]) {
+    const assets = [{ ...completeWill.assets[0], share }];
+    assert.equal(validateWill({ ...completeWill, assets }).isValid, false);
+  }
+  const assets = [...completeWill.assets, { ...completeWill.assets[0], recipient: "Someone else" }];
+  assert.equal(validateWill({ ...completeWill, assets }).isValid, false);
+  assert.equal(validateWill({ ...completeWill, assets: [{ share: "100" }] }).isValid, true);
+});
+
+test("invalid dates, mistyped emails and incomplete guardians are flagged", () => {
+  for (const dateOfBirth of ["2021-02-29", "2999-01-01"]) {
+    assert.equal(validateWill({ ...completeWill, testator: { ...completeWill.testator, dateOfBirth } }).isValid, false);
+  }
+  assert.equal(validateWill({ ...completeWill, executor: { ...completeWill.executor, email: "oops" } }).isValid, false);
+  assert.equal(validateWill({ ...completeWill, executor: { ...completeWill.executor, email: "" } }).isValid, true);
+  assert.equal(validateWill({ ...completeWill, guardians: [{ note: "Care note" }] }).isValid, false);
+});
+
+test("drafts omit notification emails and separate preparation from signing", () => {
+  const document = buildWillDocument(completeWill);
+  assert.doesNotMatch(document, /@example.com/);
+  assert.match(document, /Date and place of signing/);
+  assert.match(createNotificationDraft(completeWill, completeWill.beneficiaries[0]).subject, /draft/);
+});

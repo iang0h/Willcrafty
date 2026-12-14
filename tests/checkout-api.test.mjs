@@ -29,8 +29,8 @@ test("buildCheckoutParams creates a MYR one-time Stripe Checkout payload", () =>
   assert.equal(params.get("line_items[0][quantity]"), "1");
   assert.equal(params.get("customer_email"), "maya@example.com");
   assert.equal(params.get("metadata[planId]"), "review");
-  assert.equal(params.get("success_url"), "https://willcrafty.vercel.app/#pricing?checkout=success");
-  assert.equal(params.get("cancel_url"), "https://willcrafty.vercel.app/#pricing?checkout=cancelled");
+  assert.equal(params.get("success_url"), "https://willcrafty.vercel.app/#checkout=success&session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(params.get("cancel_url"), "https://willcrafty.vercel.app/#checkout=cancelled");
 });
 
 test("isAllowedOrigin rejects cross-origin checkout attempts", () => {
@@ -82,3 +82,32 @@ function createMockResponse() {
     },
   };
 }
+
+test("only a paid, matching Stripe session releases the signing companion", async (t) => {
+  const old = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "mock";
+  t.after(() => {
+    if (old === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = old;
+  });
+  const session = {
+    id: "cs_test_123456789012", mode: "payment", metadata: { planId: "plus", planName: "WillCrafty Plus" },
+    payment_intent: "pi_123", currency: "myr", amount_total: 14900, status: "complete",
+    payment_status: "unpaid", customer_email: "private@example.org",
+  };
+  t.mock.method(globalThis, "fetch", async () => Response.json(session));
+  async function check() {
+    const res = createMockResponse();
+    await checkout({ method: "POST", headers: {}, body: { sessionId: session.id } }, res);
+    return res;
+  }
+  assert.equal((await check()).statusCode, 202);
+  session.payment_status = "paid";
+  session.amount_total = 10;
+  assert.equal((await check()).statusCode, 400);
+  session.amount_total = 14900;
+  const res = await check();
+  assert.equal(res.json.paid, true);
+  assert.match(res.json.pack, /Witness checklist/);
+  assert.doesNotMatch(res.body, /private@example/);
+});

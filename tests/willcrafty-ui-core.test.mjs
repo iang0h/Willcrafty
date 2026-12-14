@@ -176,7 +176,7 @@ test("renderRepeaterCards keeps row values in input properties", () => {
   assert.equal(fullNameInput.value, "<img src=x onerror=alert(1)>");
   assert.equal(emailInput.value, "unsafe@example.com<script>");
   assert.equal(emailInput.inputMode, "email");
-  assert.equal(shareInput.pattern, "[0-9]*");
+  assert.equal(shareInput.pattern, "(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})");
   assert.equal(container.innerHTML, "");
 });
 

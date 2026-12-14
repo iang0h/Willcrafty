@@ -7,7 +7,6 @@ const REQUIRED_TESTATOR_FIELDS = [
 
 const REQUIRED_EXECUTOR_FIELDS = [
   ["fullName", "Name an executor."],
-  ["email", "Add your executor's email address."],
   ["relationship", "Describe your executor's relationship to you."],
 ];
 
@@ -22,16 +21,30 @@ export function validateWill(will) {
     if (!clean(will?.executor?.[field])) errors.push(message);
   }
 
+  const dob = clean(will?.testator?.dateOfBirth);
+  const birth = new Date(dob + "T00:00:00Z");
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  if (dob && (!Number.isFinite(+birth) || birth.toISOString().slice(0, 10) !== dob || +birth >= today)) {
+    errors.push("Enter a real date of birth before today.");
+  }
+  const executorEmail = clean(will?.executor?.email);
+  if (executorEmail && !validEmail(executorEmail)) errors.push("Check your executor’s email address.");
+
   const beneficiaries = compactPeople(will?.beneficiaries);
   if (beneficiaries.length === 0) {
     errors.push("Add at least one beneficiary.");
   }
 
+  beneficiaries.forEach((person, index) => {
+    if (!person.share) errors.push(`Beneficiary ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
+    if (person.email && !validEmail(person.email)) errors.push(`Check the email for beneficiary ${index + 1}.`);
+  });
   const beneficiaryShareTotal = roundPercentage(
     beneficiaries.reduce((total, beneficiary) => total + numericShare(beneficiary.share), 0),
   );
   if (beneficiaries.length > 0 && beneficiaryShareTotal !== 100) {
-    errors.push("Beneficiary distributions must add up to 100%.");
+    errors.push(`Beneficiary distributions must add up to 100%. Currently allocated ${beneficiaryShareTotal}%.`);
   }
 
   const unnamedBeneficiary = beneficiaries.find((beneficiary) => !clean(beneficiary.fullName));
@@ -43,6 +56,18 @@ export function validateWill(will) {
   const unnamedAsset = assets.find((asset) => !clean(asset.name) || !clean(asset.recipient));
   if (unnamedAsset) {
     errors.push("Every asset needs a name and recipient.");
+  }
+
+  const totals = new Map();
+  assets.forEach((asset, index) => {
+    if (!asset.share) errors.push(`Gift ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
+    const key = [asset.name, asset.description].map(value => value.toLowerCase().replace(/\s+/g, " ")).join("\n");
+    const total = (totals.get(key) || 0) + Math.round(asset.share * 100);
+    if (total > 10000) errors.push(`Gift ${index + 1} would allocate more than 100% of the same asset. Check its share or distinguish it with a description.`);
+    totals.set(key, total);
+  });
+  if (compactPeople(will?.guardians).some(person => !person.fullName)) {
+    errors.push("Add a full legal name for each guardian or remove the entry.");
   }
 
   return {
@@ -71,12 +96,13 @@ export function buildWillDocument(will) {
     `I, ${testator.fullName}, residing at ${testator.address}, born on ${formatDate(testator.dateOfBirth)}, declare this to be my Last Will and Testament. I revoke all prior wills and codicils made by me.`,
     "",
     "2. Executor Appointment",
-    `I appoint ${executor.fullName} (${executor.relationship}, ${executor.email}) to act as executor of this will. If this executor cannot serve, my witnesses and loved ones should follow the applicable local process to appoint a replacement.`,
+    `I appoint ${executor.fullName} (${executor.relationship}) to act as executor of this will. If this executor cannot serve, my witnesses and loved ones should follow the applicable local process to appoint a replacement.`,
     "",
     "3. Beneficiaries and Distributions",
+    "My residuary estate is what remains after debts, taxes, expenses and specific gifts are paid.",
     ...beneficiaries.map((beneficiary, index) => {
-      const email = beneficiary.email ? `, ${beneficiary.email}` : "";
-      return `${index + 1}. ${beneficiary.fullName} (${beneficiary.relationship}${email}) receives ${numericShare(beneficiary.share)}% of my residuary estate.`;
+      const relation = beneficiary.relationship ? ` (${beneficiary.relationship})` : "";
+      return `${index + 1}. ${beneficiary.fullName}${relation} receives ${numericShare(beneficiary.share)}% of my residuary estate.`;
     }),
     "",
     "4. Assets and Specific Gifts",
@@ -91,7 +117,7 @@ export function buildWillDocument(will) {
     ...(guardians.length
       ? guardians.map((guardian, index) => {
           const note = guardian.note ? ` ${guardian.note}` : "";
-          return `${index + 1}. ${guardian.fullName} (${guardian.relationship}).${note}`;
+          return `${index + 1}. ${guardian.fullName}${guardian.relationship ? ` (${guardian.relationship})` : ""}.${note}`;
         })
       : ["No guardian designation was provided."]),
     "",
@@ -106,9 +132,14 @@ export function buildWillDocument(will) {
     "",
     `Date prepared: ${today}`,
     "",
+    "Date and place of signing: ___________________________",
     "Testator signature: _______________________________",
-    "Witness 1 name and signature: ______________________",
-    "Witness 2 name and signature: ______________________",
+    ...[1, 2].flatMap(number => [
+      "",
+      `Witness ${number} full name: ______________________________`,
+      "Address: _________________________________________",
+      "Signature and date: _______________________________",
+    ]),
   ].join("\n");
 }
 
@@ -118,10 +149,10 @@ export function createNotificationDraft(will, beneficiary) {
 
   return {
     to: clean(beneficiary?.email),
-    subject: `${testatorName} finalized a will with WillCrafty`,
+    subject: `${testatorName} prepared a will draft with WillCrafty`,
     body: `Hi ${recipientName},
 
-${testatorName} has finalized a will using WillCrafty and listed you as a beneficiary or trusted contact.
+${testatorName} has prepared a will draft using WillCrafty and listed you as a beneficiary or trusted contact.
 
 Please reply to acknowledge receipt of this notice. This message does not replace the signed will, legal advice, or the formal probate process.
 
@@ -193,14 +224,20 @@ function compactAssets(assets = []) {
       name: clean(asset.name),
       description: clean(asset.description),
       recipient: clean(asset.recipient),
-      share: numericShare(asset.share || 100),
+      share: numericShare(asset.share ?? 100),
     }))
     .filter((asset) => asset.name || asset.description || asset.recipient);
 }
 
 function numericShare(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
+  const text = clean(value);
+  if (!/^(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})$/.test(text)) return 0;
+  const number = Number(text);
+  return number > 0 && number <= 100 ? number : 0;
+}
+
+function validEmail(value) {
+  return /^[^\s@,;<>?&]+@[^\s@,;<>?&]+\.[^\s@,;<>?&]+$/.test(value);
 }
 
 function roundPercentage(value) {
@@ -221,7 +258,7 @@ function formatDate(value) {
 
 function jurisdictionDisclaimer(jurisdiction) {
   const place = clean(jurisdiction) || "your jurisdiction";
-  return `${place} signing and witness requirements can vary. This WillCrafty draft is a self-help document, not legal advice. Review it against local law before signing, and sign it only when you are of sound mind, acting voluntarily, and in the presence of two competent adult witnesses who are not beneficiaries.`;
+  return `${place} signing and witness requirements can vary. This WillCrafty draft is a self-help document, not legal advice. Review it against local law before signing, including whether the witness block below is appropriate. Confirm any special rules for age, capacity, religion, marriage, foreign property and revocation of earlier wills. Sign voluntarily and only after confirming local requirements.`;
 }
 
 function escapeHtml(value) {

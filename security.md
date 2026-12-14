@@ -4,7 +4,7 @@
 
 ## Privacy Principles
 
-- Draft data stays in the browser during the session.
+- Drafts stay in memory until you choose to save. Save again after changes. An encrypted copy can be stored locally or downloaded as a backup. Ordinary document exports are unencrypted.
 - No account is required for the free draft.
 - Users download and control their own documents.
 - The app separates the private will builder from optional external services.

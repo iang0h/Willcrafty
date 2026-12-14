@@ -31,15 +31,8 @@ import {
   renderValidationPanel,
 } from "./willcrafty-ui-core.mjs";
 
-let motion = {};
-try {
-  motion = await import("https://cdn.jsdelivr.net/npm/motion@12.37.0/+esm");
-} catch {
-  motion = {};
-}
-
-const { animate, inView, stagger } = motion;
-
+import { initVault } from "./vault.js";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const form = document.querySelector("#willForm");
 const steps = [...document.querySelectorAll(".form-step")];
 const stepButtons = [...document.querySelectorAll("[data-step-target]")];
@@ -71,7 +64,7 @@ const agentAnswer = document.querySelector("#agentAnswer");
 const acknowledged = new Set();
 const onboarding = {
   index: 0,
-  paused: false,
+  paused: reduced,
   timer: null,
   secondsPerScene: 4,
 };
@@ -127,7 +120,21 @@ bindEvents();
 showStep(0);
 updateComputedPanels();
 initOnboarding();
-runAnimations();
+initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
+  form.reset();
+  acknowledged.clear();
+  renderRepeaters(will);
+  for (const key of ["testator","executor"]) {
+    for (const [field,value] of Object.entries(will[key])) {
+      const input = form.elements.namedItem(key + "." + field);
+      if (input) input.value = value;
+    }
+  }
+  form.elements.wishes.value = will.wishes;
+  location.hash = "create";
+  showStep(step);
+}});
+form.addEventListener("submit", event => event.preventDefault());
 
 function bindEvents() {
   document.querySelector(".nav-toggle").addEventListener("click", () => {
@@ -138,8 +145,8 @@ function bindEvents() {
     link.addEventListener("click", () => document.body.classList.remove("nav-open"));
   });
 
-  form.addEventListener("input", updateComputedPanels);
-  form.addEventListener("change", updateComputedPanels);
+  form.addEventListener("input", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
+  form.addEventListener("change", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
 
   document.querySelector("#prevStep").addEventListener("click", () => {
     showStep(Math.max(0, currentStep - 1));
@@ -150,6 +157,8 @@ function bindEvents() {
       document.querySelector("#downloadPdf").focus();
       return;
     }
+    const invalid = steps[currentStep].querySelector(":invalid");
+    if (invalid) { invalid.reportValidity(); return; }
     showStep(Math.min(steps.length - 1, currentStep + 1));
   });
 
@@ -211,7 +220,7 @@ function bindEvents() {
 
     const index = Number(button.dataset.notifyIndex);
     const will = readWill();
-    const beneficiary = will.beneficiaries[index];
+    const beneficiary = will.beneficiaries.filter(b => b.fullName || b.email)[index];
     const draft = createNotificationDraft(will, beneficiary);
     openNotificationDraft(draft);
   });
@@ -230,6 +239,7 @@ function renderPricing() {
 }
 
 function initOnboarding() {
+  if (reduced) document.querySelector("#onboardingToggle").textContent = "Play";
   const dots = document.querySelector("#sceneDots");
   const timeline = getOnboardingTimeline(onboarding.secondsPerScene);
   renderSceneDots(document, dots, timeline.scenes);
@@ -252,14 +262,10 @@ function showOnboardingScene(index) {
   visual.style.setProperty("--scene-accent", scene.accent);
 
   document.querySelectorAll("[data-scene-index]").forEach((dot, dotIndex) => {
-    dot.classList.toggle("active", dotIndex === index);
+    dot.classList.toggle("active", dotIndex === index % document.querySelectorAll("[data-scene-index]").length);
   });
 
-  if (animate) {
-    animate(".motion-frame > *", { opacity: [0, 1], y: [18, 0] }, { duration: 0.48, delay: stagger(0.06) });
-    animate(".animated-device", { opacity: [0.4, 1], y: [28, 0], rotate: [-3, 0] }, { duration: 0.62 });
-    animate(".animated-document", { opacity: [0, 1], x: [36, 0], rotate: [5, 0] }, { duration: 0.62, delay: 0.1 });
-  }
+
 }
 
 function scheduleOnboarding() {
@@ -284,12 +290,11 @@ function showStep(nextStep) {
   });
 
   document.querySelector("#prevStep").disabled = currentStep === 0;
-  document.querySelector("#nextStep").textContent = currentStep === steps.length - 1 ? "Review ready" : "Continue";
+  document.querySelector("#nextStep").hidden = currentStep === steps.length - 1;
 
-  if (animate) {
-    animate(steps[currentStep], { opacity: [0, 1], y: [12, 0] }, { duration: 0.34, ease: "easeOut" });
-  }
-
+  if (!reduced) steps[currentStep].animate([{opacity:0, transform:"translateY(8px)"},{opacity:1,transform:"none"}], {duration:210});
+  if (location.hash === "#create") document.querySelector("#create").scrollIntoView();
+  stepButtons.forEach((button, i) => button.setAttribute("aria-current", i === currentStep ? "step" : "false"));
   updateComputedPanels();
 }
 
@@ -302,6 +307,7 @@ function addRepeaterRow(type) {
 
 function removeRepeaterRow(type, index) {
   const will = readWill();
+  if (type === "beneficiaries") acknowledged.clear();
   will[type].splice(index, 1);
   renderRepeaters(will);
   updateComputedPanels();
@@ -355,6 +361,8 @@ function updateComputedPanels() {
   const result = validateWill(will);
   const documentText = buildWillDocument(will);
 
+  const allocated = will.beneficiaries.reduce((total,b) => total + Math.round(Number(b.share)*100),0)/100;
+  document.querySelector("#allocation").textContent = "Allocated " + allocated + "% of 100%";
   preview.textContent = documentText;
   renderValidation(result);
   renderPlanRecommendation(will);
@@ -396,17 +404,12 @@ function updateCompletion(will, validationResult) {
     will.testator.jurisdiction,
     will.executor.fullName,
     will.executor.relationship,
-    will.executor.email,
-    will.beneficiaries.some((beneficiary) => beneficiary.fullName),
-    will.beneficiaries.some((beneficiary) => beneficiary.relationship),
-    will.beneficiaries.some((beneficiary) => Number(beneficiary.share) > 0),
-    will.assets.some((asset) => asset.name),
-    will.assets.some((asset) => asset.recipient),
-    will.wishes,
+    will.beneficiaries.some(b => b.fullName),
+    will.beneficiaries.some(b => Number(b.share) > 0),
     validationResult.isValid,
   ];
 
-  const percent = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  const percent = validationResult.isValid ? 100 : Math.round((checks.filter(Boolean).length / checks.length) * 100);
   completionScore.textContent = `${percent}%`;
   ringFill.style.strokeDashoffset = String(302 - 302 * (percent / 100));
 }
@@ -461,16 +464,16 @@ function openNotificationDraft(draft) {
 }
 
 function openPlanDialog(planId) {
-  const will = readWill();
+  if (planId === "free") { location.hash = "create"; return; }
   selectedPlan = getPlanById(planId);
   planDialogTitle.textContent = selectedPlan.name;
   planDialogSummary.textContent = `${formatPrice(selectedPlan)} ${selectedPlan.cadence} · ${selectedPlan.tagline}`;
-  planLeadName.value = will.testator.fullName || "";
-  planLeadEmail.value = will.executor.email || "";
-  planLeadNotes.value = buildPlanNotes(will, selectedPlan);
+  planLeadName.value = "";
+  planLeadEmail.value = "";
+  planLeadNotes.value = "";
   planCheckoutStatus.textContent = "";
-  planCheckoutButton.hidden = selectedPlan.price === 0;
-  planCheckoutButton.disabled = selectedPlan.price === 0;
+  planCheckoutButton.hidden = selectedPlan.id !== "plus";
+  planCheckoutButton.disabled = selectedPlan.id !== "plus";
   updatePlanMailto();
   planDialog.showModal();
 }
@@ -485,7 +488,9 @@ function updatePlanMailto() {
 }
 
 async function requestPlanCheckout() {
-  if (!selectedPlan.price) return;
+  if (selectedPlan.id !== "plus" || !planLeadEmail.reportValidity()) return;
+  const checkoutTab = window.open("about:blank", "_blank");
+  if (checkoutTab) checkoutTab.opener = null;
 
   planCheckoutButton.disabled = true;
   planCheckoutStatus.textContent = "Creating secure Stripe checkout...";
@@ -496,9 +501,7 @@ async function requestPlanCheckout() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         planId: selectedPlan.id,
-        fullName: planLeadName.value,
         email: planLeadEmail.value,
-        notes: planLeadNotes.value,
       }),
     });
 
@@ -507,8 +510,16 @@ async function requestPlanCheckout() {
       throw new Error(payload.error || "checkout_failed");
     }
 
-    window.location.href = payload.checkoutUrl;
+    if (new URL(payload.checkoutUrl).origin !== "https://checkout.stripe.com") throw new Error();
+    const link = document.createElement("a");
+    link.href = payload.checkoutUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Continue to Stripe in a new tab";
+    planCheckoutStatus.replaceChildren(link);
+    if (checkoutTab && !checkoutTab.closed) checkoutTab.location.replace(payload.checkoutUrl);
   } catch {
+    checkoutTab?.close();
     planCheckoutStatus.textContent = "Checkout is not available here. Use the request email fallback and we will follow up.";
     planCheckoutButton.disabled = false;
   }
@@ -557,50 +568,10 @@ async function requestAgentAnswer(event) {
   }
 }
 
-function buildPlanNotes(will, plan) {
-  const beneficiaryCount = will.beneficiaries.filter((beneficiary) => beneficiary.fullName).length;
-  const assetCount = will.assets.filter((asset) => asset.name).length;
-  const guardianCount = will.guardians.filter((guardian) => guardian.fullName).length;
-
-  return [
-    `I am interested in ${plan.name}.`,
-    `Beneficiaries listed: ${beneficiaryCount}`,
-    `Specific assets listed: ${assetCount}`,
-    `Guardians listed: ${guardianCount}`,
-    `Jurisdiction: ${will.testator.jurisdiction || "Not selected"}`,
-  ].join("\n");
-}
-
 function createMailto(draft) {
   const query = new URLSearchParams({
     subject: draft.subject,
     body: draft.body,
   });
   return `mailto:${encodeURIComponent(draft.to || "")}?${query.toString()}`;
-}
-
-function runAnimations() {
-  if (!animate) return;
-
-  animate(
-    ".floating-card",
-    { y: [0, -12, 0], rotate: [-1, 0.5, -1] },
-    { duration: 6, repeat: Infinity, ease: "easeInOut", delay: stagger(0.28) },
-  );
-
-  animate(
-    ".lock-orbit",
-    { rotate: 360 },
-    { duration: 9, repeat: Infinity, ease: "linear" },
-  );
-
-  document.querySelectorAll("[data-animate]").forEach((section) => {
-    inView(
-      section,
-      () => {
-        animate(section, { y: [18, 0] }, { duration: 0.65, ease: [0.16, 1, 0.3, 1] });
-      },
-      { margin: "0px 0px -12% 0px" },
-    );
-  });
 }

@@ -199,7 +199,7 @@ export function renderRepeaterCards(document, container, type, rows, config) {
       if (inputType === "number") {
         input.type = "text";
         input.inputMode = "decimal";
-        input.pattern = "[0-9]*";
+        input.pattern = "(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})";
       } else if (inputType === "email") {
         input.type = "text";
         input.inputMode = "email";

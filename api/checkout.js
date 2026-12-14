@@ -20,29 +20,26 @@ const CHECKOUT_PLANS = {
 };
 
 function getCheckoutPlan(planId) {
-  return CHECKOUT_PLANS[String(planId || "").trim()] || null;
+  const key = clean(planId);
+  return Object.hasOwn(CHECKOUT_PLANS, key) ? CHECKOUT_PLANS[key] : null;
 }
 
 function buildCheckoutParams({ origin, plan, contact = {} }) {
   const params = new URLSearchParams();
   const safeOrigin = normalizeOrigin(origin);
-  const customerName = clean(contact.fullName);
   const customerEmail = clean(contact.email);
-  const notes = clean(contact.notes);
 
   params.set("mode", "payment");
-  params.set("success_url", `${safeOrigin}/#pricing?checkout=success`);
-  params.set("cancel_url", `${safeOrigin}/#pricing?checkout=cancelled`);
+  params.set("success_url", `${safeOrigin}/#checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+  params.set("cancel_url", `${safeOrigin}/#checkout=cancelled`);
   params.set("line_items[0][quantity]", "1");
   params.set("line_items[0][price_data][currency]", "myr");
   params.set("line_items[0][price_data][unit_amount]", String(plan.amount));
-  params.set("line_items[0][price_data][product_data][name]", `WillCrafty ${plan.name}`);
+  params.set("line_items[0][price_data][product_data][name]", plan.name);
   params.set("line_items[0][price_data][product_data][description]", plan.description);
   params.set("metadata[planId]", plan.id);
   params.set("metadata[planName]", plan.name);
 
-  if (customerName) params.set("metadata[customerName]", clip(customerName));
-  if (notes) params.set("metadata[notes]", clip(notes));
   if (isLikelyEmail(customerEmail)) params.set("customer_email", customerEmail);
 
   return params;
@@ -79,8 +76,12 @@ async function checkoutHandler(req, res) {
     return sendJson(res, 400, { error: "invalid_json" });
   }
 
-  const plan = getCheckoutPlan(body.planId);
-  if (!plan) {
+  if (body?.sessionId !== undefined) {
+    return verifyCheckout(body.sessionId, stripeSecretKey, res);
+  }
+
+  const plan = getCheckoutPlan(body?.planId);
+  if (!plan || plan.id !== "plus") {
     return sendJson(res, 400, { error: "invalid_plan" });
   }
 
@@ -89,9 +90,7 @@ async function checkoutHandler(req, res) {
     origin,
     plan,
     contact: {
-      fullName: body.fullName,
       email: body.email,
-      notes: body.notes,
     },
   });
 
@@ -120,6 +119,68 @@ async function checkoutHandler(req, res) {
     checkoutSessionId: stripePayload.id,
     checkoutUrl: stripePayload.url,
   });
+}
+
+async function verifyCheckout(sessionId, key, res) {
+  if (typeof sessionId !== "string" || !/^cs_(test|live)_[a-zA-Z0-9]{10,180}$/.test(sessionId)) {
+    return sendJson(res, 400, { error: "invalid_session" });
+  }
+  try {
+    const response = await fetch("https://api.stripe.com/v1/checkout/sessions/" + sessionId, {
+      headers: { Authorization: "Bearer " + key },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return sendJson(res, 502, { error: "verification_failed" });
+    const session = await response.json();
+    const plan = getCheckoutPlan(session.metadata?.planId);
+    if (!plan || session.id !== sessionId || session.currency !== "myr" ||
+        session.amount_total !== plan.amount || session.mode !== "payment" ||
+        session.metadata.planName !== plan.name) {
+      return sendJson(res, 400, { error: "order_mismatch" });
+    }
+    if (session.status !== "complete" || session.payment_status !== "paid") {
+      return sendJson(res, 202, { paid: false });
+    }
+    return sendJson(res, 200, {
+      paid: true,
+      test: !session.livemode,
+      planId: plan.id,
+      reference: session.payment_intent,
+      pack: plan.id === "plus" ? executionPack() : undefined,
+    });
+  } catch {
+    return sendJson(res, 502, { error: "verification_failed" });
+  }
+}
+
+function executionPack() {
+  return `<!doctype html><html lang="en"><meta charset="utf-8">
+<title>WillCrafty Plus | Signing companion</title>
+<style>body{max-width:680px;margin:auto;padding:4vw;font:17px/1.7 system-ui;color:#163537}
+h1,h2{font-family:Georgia;color:#08776d}h2{margin-top:2em}p{white-space:pre-line}
+td,th{padding:10px;border:1px solid #8fbfb8;text-align:left}table{border-collapse:collapse;width:100%}
+@media print{section{break-before:page}}</style>
+<h1>WillCrafty Plus</h1>
+<p>Signing companion · Keep these worksheets separate from your will.
+Print your final will separately from the builder. Confirm local requirements with a qualified professional before signing.</p>
+<h2>Witness checklist</h2>
+<p>□ Check local rules on witness eligibility, number, presence and signatures.
+□ Confirm names, shares, substitute beneficiaries and executor appointments.
+□ Resolve edits before signing. Use a complete, numbered paper copy.
+□ Arrange for independent witnesses with no interest in the estate.
+□ Follow local signing rules and record the date and witness details.
+□ Store the signed original securely and tell your executor where it is.</p>
+<h2>Letter to my executor</h2>
+<p>Dear ____________________,
+I have named you as my executor. Please let me know if you are willing to act. My original will is held at ____________________________. My professional adviser is ______________________. Please seek advice on your duties before distributing any assets. This letter does not change my will.
+With thanks, ____________________     Date ___________</p>
+<section><h2>Asset inventory</h2>
+<p>Record ownership and document locations. Avoid account passwords and access codes. Store privately and update after major changes.</p>
+<table><tr><th>Asset or debt</th><th>Owner</th><th>Record location</th><th>Approx. value</th></tr>
+${"<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>".repeat(8)}</table>
+<h2>Beneficiary messages</h2>
+<p>Planning update · Dear __________, I have prepared an estate plan. If needed, please contact __________ for guidance. The signed will governs any gifts.
+Executor update · Dear __________, I am writing about the estate of __________. Please contact me at __________ so we can arrange a private conversation about next steps.</p></section></html>`;
 }
 
 function getRequestOrigin(req) {
@@ -160,9 +221,6 @@ function clean(value) {
   return String(value ?? "").trim();
 }
 
-function clip(value) {
-  return value.slice(0, 500);
-}
 
 function isLikelyEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);

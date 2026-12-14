@@ -2058,3 +2058,86 @@ textarea:focus {
     line-height: 1.55;
   }
 }
+
+/* The drafting workspace and the public guide share one private, in-memory form. */
+:root { --ink:#093e3c; --brand-strong:#006e64; --radius:20px }
+body {background:#fffdf6}
+[hidden],#create:not(:target),#create:target ~ * {display:none!important}
+.site-header {padding:16px max(5%,(100% - 1160px)/2); background:#fffdf6ed}
+.brand {font-size:22px;letter-spacing:-1px;gap:8px}
+.main-nav a {font-weight:600;color:var(--ink)}
+.button {font-weight:650}
+.button.primary {background:#00786b;box-shadow:0 6px 14px #00584318}
+.button.primary:hover {background:#00584e;box-shadow:0 9px 22px #00584329}
+.button.resume {background:transparent;border:1px solid #286760;min-height:42px;font-size:14px}
+.section {padding-block:70px}
+.hero {min-height:0;gap:2%;padding:clamp(36px,5vw,82px) 64px;padding-inline:0;grid-template-columns:49% 49%}
+.hero-copy {animation:rise .52s ease-out}
+.meadow {width:100%;height:auto;animation:rise .75s ease-out;transition:transform .5s ease}
+.meadow:hover {transform:translateY(-5px) rotate(1deg)}
+@keyframes rise {from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+h1,h2 {font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.055em;max-width:19ch}
+h1 {font-size:clamp(74px,8.5vw,112px);line-height:.93}
+h1 em {color:#008574}
+.dot {display:inline-block;width:10px;height:10px;background:#f76b45;border-radius:50%;margin-right:10px}
+.eyebrow {letter-spacing:.14em;font-weight:750;margin-bottom:20px}
+.hero-lede {color:#3a5754;font-size:clamp(17px,1.5vw,21px);line-height:1.55;max-width:39ch;margin:24px 0}
+.hero-actions {gap:26px;margin-top:26px}
+.hero-actions .button {min-height:56px;gap:24px;padding-inline:26px;font-size:17px}
+.hero-actions span {font-size:24px;transition:transform .18s}
+.hero-actions a:hover span {transform:translateX(5px)}
+.tour {font-weight:600;text-underline-offset:5px}
+.promises {font-size:14px;margin:22px 0 0;color:#446663}
+.journey {background:#093e3c;color:#fffcf3;scroll-margin-top:76px}
+.journey .eyebrow {color:#7be4cc}
+.journey h2 {max-width:none;font-size:clamp(38px,4.3vw,64px)}
+.sequence {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:48px}
+.sequence b {background:#ffc750;color:#093e3c;border-radius:50%;padding:12px;display:inline-block}
+.sequence article:nth-child(2) b {background:#ff9170}
+.sequence article:last-child b {background:#88ead2}
+.sequence h3 {font-size:22px;margin:20px 0 8px}
+.sequence p {line-height:1.55;color:#d4ede5}
+#create {padding-top:26px}
+#create .builder-heading {flex-direction:row;justify-content:space-between;margin-bottom:20px}
+#create h2 {font-size:42px}
+.builder-app {min-height:540px;background:white;box-shadow:0 12px 46px #05484110}
+.builder-rail {background:#dff8ed}
+.step-nav button.active {background:#006e64;color:white}
+.form-step-header h3 {font-size:clamp(25px,3vw,38px);letter-spacing:-.04em}
+input,select,textarea {border-radius:12px;min-width:0}
+#vault-title {font-size:36px}
+.notify-dialog {max-height:90dvh;overflow:auto}
+.notify-dialog form {min-width:0}
+#allocation {font-weight:700}
+#willPreview {overflow-wrap:anywhere}
+@media(max-width:920px){
+ .site-header {padding:12px 16px;gap:10px}
+ .resume {margin-left:auto}
+ .hero {grid-template-columns:1fr;text-align:center;gap:32px}
+ .hero-copy,.meadow,.hero-lede,h1 {margin-inline:auto}
+ .meadow {max-width:440px}
+ .hero-actions {justify-content:center}
+ .progress-ring,.prep-card {display:none}
+ .builder-rail {padding:12px}
+ .step-nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .step-nav button {text-align:center;padding:10px 2px;font-size:13px}
+ .sequence {grid-template-columns:1fr;gap:24px}
+}
+@media(max-width:640px){
+ .brand {font-size:18px;gap:5px}
+ .brand-mark {width:32px;height:32px}
+ .button.resume {font-size:12px;padding:0 10px;min-height:36px}
+ .hero-actions {align-items:center;flex-direction:row;gap:16px}
+ .hero-actions .button {width:auto;padding:0 16px;gap:10px;font-size:15px;min-height:50px}
+ .tour {font-size:14px}
+ .promises {font-size:12px}
+ .hero {padding-block:40px 24px}
+ .hero-lede {max-width:34ch}
+ .hero h1 {font-size:clamp(64px,18vw,88px)}
+ .section:not(.hero):not(#create) {padding-block:48px}
+ .step-nav button {font-size:12px}
+ .builder-rail,.will-form,.field-grid>* {min-width:0}
+ .builder-heading .button {width:auto}
+ .will-form {padding:18px}
+}
+@media(prefers-reduced-motion:reduce){.hero-copy,.meadow {animation:none}}

@@ -23,7 +23,8 @@ Then visit `http://localhost:4173`.
 - Monetization layer with Free, Plus, Expert Review, and Family Pack offers
 - Plan recommendation logic based on draft complexity
 - Optional AI question helper through a server-side FreeLLMAPI-compatible proxy
-- Motion-powered animation via CDN, with graceful fallback
+- Local CSS and Web Animations with reduced motion support
+- Manual encrypted saves in this browser or a portable JSON backup. Save again after edits and keep the passphrase safe.
 - Animated onboarding walkthrough on the landing page
 - HyperFrames and Remotion source files in `video/` for rendering an onboarding MP4
 - Rendered onboarding video at `assets/willcrafty-onboarding.mp4`
@@ -45,11 +46,13 @@ The app keeps basic drafting free and charges for support layers:
 - `Expert Review`: RM499+ human review intake
 - `Family Pack`: RM899+ two coordinated wills
 
-Paid plans use the Vercel serverless endpoint at `/api/checkout` to create one-time Stripe Checkout Sessions in MYR. The browser never receives the Stripe secret key.
+Plus uses the Vercel serverless endpoint at `/api/checkout` to create one-time Stripe Checkout Sessions in MYR. The browser never receives the Stripe secret key.
 
 Required Vercel environment variable:
 
-- `STRIPE_SECRET_KEY`: Stripe restricted or secret key with Checkout Session creation access.
+- `STRIPE_SECRET_KEY`: Stripe restricted or secret key with Checkout Session creation and read access.
+
+Stripe returns to a separate tab. The server verifies the paid session, amount, currency and plan before releasing the printable pack. Review and family services are enquiry-only.
 
 The email lead request remains available as a fallback when checkout is not configured or when a user needs a custom review scope.
 
