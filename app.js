@@ -471,7 +471,7 @@ function openPlanDialog(planId) {
   planLeadName.value = "";
   planLeadEmail.value = "";
   planLeadNotes.value = "";
-  planCheckoutStatus.textContent = "";
+  planCheckoutStatus.textContent = selectedPlan.id === "plus" ? "Stripe opens in a new tab and displays Fourtype.com as the merchant. Keep this tab open for your draft." : "Enquiry only. Confirm availability and fees by email before proceeding.";
   planCheckoutButton.hidden = selectedPlan.id !== "plus";
   planCheckoutButton.disabled = selectedPlan.id !== "plus";
   updatePlanMailto();
