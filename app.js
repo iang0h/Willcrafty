@@ -6,10 +6,6 @@ import {
   validateWill,
 } from "./willcrafty-core.mjs";
 import {
-  getOnboardingScene,
-  getOnboardingTimeline,
-} from "./onboarding-core.mjs";
-import {
   createPlanLeadDraft,
   formatPrice,
   getPlanById,
@@ -27,7 +23,6 @@ import {
   renderPricingGrid,
   renderPlanRecommendation as renderPlanRecommendationPanel,
   renderRepeaterCards,
-  renderSceneDots,
   renderValidationPanel,
 } from "./willcrafty-ui-core.mjs";
 
@@ -62,13 +57,6 @@ const agentSubmit = document.querySelector("#agentSubmit");
 const agentStatus = document.querySelector("#agentStatus");
 const agentAnswer = document.querySelector("#agentAnswer");
 const acknowledged = new Set();
-const onboarding = {
-  index: 0,
-  paused: reduced,
-  timer: null,
-  secondsPerScene: 4,
-};
-
 let currentStep = 0;
 let selectedPlan = getPlanById("free");
 
@@ -119,7 +107,17 @@ renderPricing();
 bindEvents();
 showStep(0);
 updateComputedPanels();
-initOnboarding();
+const split = document.querySelector("#split");
+function updateSample() {
+  const share = split.value + "%";
+  split.setAttribute("aria-valuetext", share);
+  document.querySelector(".sample").style.setProperty("--split", share);
+  document.querySelector("#percent").textContent = share;
+  document.querySelector("#alex").textContent = share;
+  document.querySelector("#jamie").textContent = (100 - split.value) + "%";
+}
+split.addEventListener("input", updateSample);
+updateSample();
 initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
   form.reset();
   acknowledged.clear();
@@ -174,27 +172,6 @@ function bindEvents() {
   document.querySelector("#downloadWord").addEventListener("click", () => downloadWill("doc"));
   document.querySelector("#downloadPdf").addEventListener("click", printWill);
 
-  document.querySelector("#onboardingReplay").addEventListener("click", () => {
-    onboarding.paused = false;
-    document.querySelector("#onboardingToggle").textContent = "Pause";
-    showOnboardingScene(0);
-    scheduleOnboarding();
-  });
-
-  document.querySelector("#onboardingToggle").addEventListener("click", () => {
-    onboarding.paused = !onboarding.paused;
-    document.querySelector("#onboardingToggle").textContent = onboarding.paused ? "Play" : "Pause";
-    if (onboarding.paused) clearTimeout(onboarding.timer);
-    else scheduleOnboarding();
-  });
-
-  document.querySelector("#sceneDots").addEventListener("click", (event) => {
-    const dot = event.target.closest("[data-scene-index]");
-    if (!dot) return;
-    showOnboardingScene(Number(dot.dataset.sceneIndex));
-    scheduleOnboarding();
-  });
-
   document.querySelector("#pricingGrid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-plan-id]");
     if (!button) return;
@@ -236,46 +213,6 @@ function bindEvents() {
 
 function renderPricing() {
   renderPricingGrid(document, document.querySelector("#pricingGrid"), pricingPlans, formatPrice);
-}
-
-function initOnboarding() {
-  if (reduced) document.querySelector("#onboardingToggle").textContent = "Play";
-  const dots = document.querySelector("#sceneDots");
-  const timeline = getOnboardingTimeline(onboarding.secondsPerScene);
-  renderSceneDots(document, dots, timeline.scenes);
-
-  showOnboardingScene(0);
-  scheduleOnboarding();
-}
-
-function showOnboardingScene(index) {
-  onboarding.index = index;
-  const scene = getOnboardingScene(index);
-  const stage = document.querySelector(".onboarding-stage");
-  const visual = document.querySelector("#motionVisual");
-
-  document.querySelector("#sceneKicker").textContent = scene.eyebrow;
-  document.querySelector("#sceneTitle").textContent = scene.title;
-  document.querySelector("#sceneCopy").textContent = scene.copy;
-  document.querySelector("#sceneMetric").textContent = scene.metric;
-  stage.dataset.scene = scene.id;
-  visual.style.setProperty("--scene-accent", scene.accent);
-
-  document.querySelectorAll("[data-scene-index]").forEach((dot, dotIndex) => {
-    dot.classList.toggle("active", dotIndex === index % document.querySelectorAll("[data-scene-index]").length);
-  });
-
-
-}
-
-function scheduleOnboarding() {
-  clearTimeout(onboarding.timer);
-  if (onboarding.paused) return;
-
-  onboarding.timer = setTimeout(() => {
-    showOnboardingScene(onboarding.index + 1);
-    scheduleOnboarding();
-  }, onboarding.secondsPerScene * 1000);
 }
 
 function showStep(nextStep) {

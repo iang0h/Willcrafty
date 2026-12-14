@@ -10,7 +10,9 @@
     <title>WillCrafty | Your will, your way</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#0ABAB5">
+    <link rel="stylesheet" href="type.css">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="studio.css">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -114,23 +116,15 @@
   <body>
     <header class="site-header">
       <a class="brand" href="#home" aria-label="WillCrafty home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" role="img">
-            <path d="M13.5 6.5h17.2L38 13.9V41c0 1.9-1.6 3.5-3.5 3.5h-21A3.5 3.5 0 0 1 10 41V10a3.5 3.5 0 0 1 3.5-3.5Z"></path>
-            <path d="M30.7 7v8.5H39"></path>
-            <path d="m15.5 27.5 3.9-10.2 5 14.6 5.4-14.6 3.8 10.2"></path>
-            <path d="M16 36c4.4-4.2 8.5-4.2 12.3 0 2 2.2 4.8 2 8.1-.5"></path>
-          </svg>
-        </span>
+        <img src="favicon.svg" alt="" width="36" height="36">
         <span>WillCrafty</span>
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
-        <a href="#create">My will</a>
         <a href="#how-it-works">How it works</a>
-        <a href="#security">Privacy</a>
-        <a href="#agent">Ask AI</a>
         <a href="#pricing">Pricing</a>
+        <a href="#security">FAQ</a>
+        <a href="#agent">Ask a question</a>
       </nav>
       <button class="button secondary resume" data-vault="open">Resume draft</button>
       <button class="nav-toggle" type="button" aria-label="Toggle navigation">
@@ -286,99 +280,64 @@
 
       <section class="hero section" id="home" data-animate>
         <div class="hero-copy">
-          <p class="eyebrow"><span class="dot"></span>Free online will builder</p>
-          <h1>Your will,<br><em>your way.</em></h1>
-          <p class="hero-lede">Put your wishes into words for the people you love. Create a private will draft in six guided steps.</p>
+          <h1>Write a will<br>for the ones<br>you <span>love.<svg viewBox="0 0 240 25" aria-hidden="true"><path d="M3 20Q80 -4 237 7Q78 12 28 24" fill="#ffce42"/></svg></span></h1>
+          <p class="hero-lede">Decide who gets what, name someone you trust and download your first draft for free.</p>
           <div class="hero-actions">
-            <a class="button primary" href="#create">Create my will <span aria-hidden="true">→</span></a>
-            <a class="tour" href="#onboarding">Watch the guide</a>
-          </div>
-          <p class="promises">✓ &nbsp;No account &nbsp; &nbsp; ✓ &nbsp;Free downloads &nbsp; &nbsp; ✓ &nbsp;No ads</p>
-        </div>
-        <img class="meadow" src="meadow.svg" width="600" height="540" alt="A winding path through sunlit hills to a cottage">
-      </section>
-
-      <section class="journey" id="how-it-works">
-        <div class="section">
-          <p class="eyebrow">How it works</p>
-          <h2>From first draft to signature</h2>
-          <div class="sequence">
-            <article><b>01</b><h3>Name your people</h3><p>Choose an executor and the people you want to inherit.</p></article>
-            <article><b>02</b><h3>Decide who gets what</h3><p>Divide your estate and leave specific gifts or personal notes.</p></article>
-            <article><b>03</b><h3>Review and sign</h3><p>Download your draft. Check local law before printing, signing and arranging witnesses.</p></article>
+            <a class="button primary" href="#create">Start my will <span aria-hidden="true">→</span></a>
+            <a class="tour" href="#how-it-works">How it works</a>
           </div>
         </div>
-      </section>
-
-      <section class="section onboarding-section" id="onboarding" data-animate>
-        <div class="onboarding-copy">
-          <p class="eyebrow">Animated walkthrough</p>
-          <h2>See WillCrafty in motion.</h2>
-          <p>
-            A short onboarding story that explains how the app guides you from simple answers to a private downloadable will draft.
-          </p>
-          <div class="onboarding-controls" aria-label="Onboarding animation controls">
-            <button class="button primary" type="button" id="onboardingReplay">Replay</button>
-            <button class="button secondary" type="button" id="onboardingToggle">Pause</button>
-            <a class="button secondary" href="assets/willcrafty-onboarding.mp4" target="_blank" rel="noreferrer">Open MP4</a>
-          </div>
-        </div>
-
-        <div class="onboarding-stage" aria-live="polite">
-          <div class="storyboard-strip" aria-hidden="true"></div>
-          <div class="motion-frame">
-            <div class="scene-kicker" id="sceneKicker">Step 1</div>
-            <h3 id="sceneTitle">Answer simple questions</h3>
-            <p id="sceneCopy"></p>
-            <strong id="sceneMetric"></strong>
-          </div>
-
-          <div class="motion-visual" id="motionVisual" aria-hidden="true">
-            <div class="orbit orbit-one"></div>
-            <div class="orbit orbit-two"></div>
-            <div class="animated-device">
-              <div class="device-top"></div>
-              <div class="device-line long"></div>
-              <div class="device-line"></div>
-              <div class="device-card-grid">
-                <span></span>
-                <span></span>
-                <span></span>
+        <div class="sample">
+          <svg class="doodles" viewBox="0 0 560 510" aria-hidden="true" stroke="#191521" fill="none" stroke-width="3" stroke-linecap="round">
+            <path d="M86 133l-28-19m48 3L95 82m-25 71-33-3M455 63l15-28m3 45 31-18"/>
+            <path fill="#fffdf5" d="M134 25q0 29 25 33-24 4-27 32-2-27-25-32 24-4 27-33Z"/>
+            <path fill="#191521" d="M169 9q2 14 15 16-14 3-15 17-3-14-16-17 14-2 16-16Z"/>
+            <path fill="#ffcb4b" d="M96 427q3 24 24 28-21 4-24 29-3-25-25-29 23-4 25-28Z"/>
+            <path stroke-dasharray="6 7" d="M495 205c67 12 47 69 16 52s42-42 34 13q-3 33-31 54"/><path d="M513 305l-4 23 24-4"/>
+          </svg>
+          <div class="folio">
+            <img class="pip" src="pip.svg" alt="">
+            <div class="paper">
+              <div class="doc-title">My will <small>Sample draft</small></div>
+              <div class="division">
+                <div class="donut" aria-hidden="true"></div>
+                <div class="shares"><strong>Beneficiaries</strong>
+                  <div>Alex <output id="alex">65%</output></div>
+                  <div>Jamie <output id="jamie">35%</output></div>
+                </div>
               </div>
             </div>
-            <div class="animated-document">
-              <span></span>
-              <i></i>
-              <i></i>
-              <i></i>
-            </div>
           </div>
-
-          <div class="scene-dots" id="sceneDots" aria-label="Onboarding scenes"></div>
+          <label class="adjust">Alex’s share <span id="percent">65%</span>
+            <input type="range" min="0" max="100" value="65" id="split" aria-label="Alex’s share in sample will">
+          </label>
         </div>
       </section>
-
-      <section class="section split-section" id="security" data-animate>
-        <div class="section-media visual-card security-card">
-          <span class="lock-orbit"></span>
-          <strong>Private by default</strong>
-          <p>Save with a passphrase only you know.</p>
-        </div>
-        <div class="section-copy">
-          <p class="eyebrow">Secure & simple</p>
-          <h2>Your draft stays with you.</h2>
-          <p>
-            Save an encrypted copy in your browser or download an encrypted backup. Save again after edits. Ordinary PDF, Word and text downloads are unencrypted.
-          </p>
+      <section class="section guide" id="how-it-works">
+        <h2>How it works</h2>
+        <div class="lines">
+          <article><b>1</b><div><h3>Choose your executor</h3><p>Who would you trust to carry out your wishes? Ask them first. You’ll need their full name and relationship to you.</p></div></article>
+          <article><b>2</b><div><h3>Leave gifts and divide the rest</h3><p>You can leave a specific gift, like a watch, to one person. Then split what remains among your beneficiaries. Their shares should add up to 100%.</p></div></article>
+          <article><b>3</b><div><h3>Review, print and sign</h3><p>Read your draft carefully. Check the signing and witness rules where you live, then keep the signed original somewhere your executor can find it.</p></div></article>
+          <a class="button primary" href="#create">Start my will →</a>
         </div>
       </section>
-
+      <section class="section guide" id="security">
+        <h2>Before you start</h2>
+        <div class="lines">
+          <details open><summary>Is my will legally binding?</summary><p>Downloading a draft alone doesn’t make it legally binding. Local law determines who can make a will and how to sign and witness it. Consult a qualified local lawyer if you’re unsure.</p></details>
+          <details><summary>Can I come back later?</summary><p>Choose Save draft and set a passphrase. Save again after changes. Resume draft opens your browser copy or an encrypted backup on another device. We can’t recover a forgotten passphrase.</p></details>
+          <details><summary>Where is my information kept?</summary><p>Your draft stays in your browser. PDF, Word and text exports are unencrypted. Keep them private. Questions sent to the AI helper and payment details go to separate services.</p></details>
+          <details><summary>Do I need to pay?</summary><p>No. Drafting, saving and exporting are free. You can buy a signing companion separately.</p></details>
+          <a href="assets/willcrafty-onboarding.mp4" class="tour" target="_blank" rel="noopener">Watch the walkthrough ↗</a>
+        </div>
+      </section>
       <section class="section agent-section" id="agent" data-animate>
         <div class="agent-copy">
           <p class="eyebrow">AI assistant</p>
-          <h2>Ask a plain-English will question.</h2>
+          <h2>Have a question?</h2>
           <p>
-            Use the AI helper for general explanations about the WillCrafty flow, signing steps, document storage, or what to prepare before drafting.
+            Ask about executors, gifts or signing. Keep names, addresses and financial details out of your question.
           </p>
         </div>
 
@@ -404,9 +363,9 @@
       <section class="section pricing-section" id="pricing" data-animate>
         <div class="pricing-heading">
           <p class="eyebrow">Optional support</p>
-          <h2>Draft for free.</h2>
+          <h2>What’s included?</h2>
           <p>
-            WillCrafty keeps the basic draft free, then charges only for execution support, human review, and family planning workflows.
+            Write, save and download your will for free. Choose extra help only if you need it.
           </p>
         </div>
 
@@ -419,12 +378,9 @@
       </section>
 
       <section class="section final-cta" data-animate>
-        <p class="eyebrow">Ready to change the ending?</p>
-        <h2>Start today. Leave clarity behind.</h2>
-        <p>
-          Your loved ones should not have to guess. Build a clean will draft now, download it, and sign it with the right witnesses.
-        </p>
-        <a class="button primary" href="#create">Start your will today</a>
+        <h2>Who’s on your list?</h2>
+        <a class="button primary" href="#create">Start my will →</a>
+        <p>WillCrafty provides self-help drafting tools. For legal advice, consult a qualified lawyer.</p>
       </section>
     </main>
 
