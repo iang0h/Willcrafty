@@ -36,21 +36,44 @@ function validate({ will, step }) {
 }
 
 export async function sealDraft(draft, passphrase) {
-  const data = encoder.encode(JSON.stringify(validate(draft)));
+  const seal = await createSealer(passphrase);
+  return seal(draft);
+}
+
+export async function createSealer(passphrase) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await keyFor(passphrase, salt);
+  return sealWithKey.bind(null, key, salt);
+}
+
+async function sealWithKey(key, salt, draft) {
+  const data = encoder.encode(JSON.stringify(validate(draft)));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFor(passphrase, salt), data);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data);
   const output = JSON.stringify({ v: 1, salt: encode(salt), iv: encode(iv), data: encode(new Uint8Array(encrypted)) });
   if (output.length > maxBytes) throw new Error("Draft too large");
   return output;
 }
 
-export async function unlockDraft(text, passphrase) {
+export async function unlockDraft(text, passphrase, onUnlocked) {
   if (text.length > maxBytes) throw new Error("Invalid size");
   const payload = JSON.parse(text);
   const salt = decode(payload.salt);
   const iv = decode(payload.iv);
   if (payload.v !== 1 || salt.length !== 16 || iv.length !== 12) throw new Error("Invalid file");
-  const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await keyFor(passphrase, salt), decode(payload.data));
-  return validate(JSON.parse(new TextDecoder().decode(data)));
+  const key = await keyFor(passphrase, salt);
+  const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, decode(payload.data));
+  const draft = validate(JSON.parse(new TextDecoder().decode(data)));
+  onUnlocked?.(sealWithKey.bind(null, key, salt));
+  return draft;
+}
+
+// All writers in this origin participate in the same Web Lock. Older browsers
+// without Web Locks still support portable backups and manual, checked saves.
+export function updateLocal(storage, name, expected, next, current) {
+  if (!current()) return false;
+  if (storage.getItem(name) !== expected) throw new Error("Draft changed");
+  if (next === null) storage.removeItem(name);
+  else storage.setItem(name, next);
+  return true;
 }

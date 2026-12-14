@@ -136,7 +136,7 @@
     <main>
       <section class="section builder-section" id="create" data-animate>
         <div class="builder-heading">
-          <h2>My will</h2>
+          <div><h2>My will</h2><span data-vault-status role="status">Not yet saved</span></div>
           <button type="button" class="button secondary" data-vault="save">Save draft</button>
         </div>
         <div class="builder-app">
@@ -166,7 +166,7 @@
             <section class="form-step active" data-step="0">
               <div class="form-step-header">
                 <span>Step 1</span>
-                <h3>Tell us about you.</h3>
+                <h3>Your details</h3>
               </div>
               <div class="field-grid">
                 <label>
@@ -182,7 +182,7 @@
                   <input name="testator.address" autocomplete="street-address" required placeholder="21 Marina View, Singapore">
                 </label>
                 <label>
-                  Jurisdiction
+                  Where will you sign?
                   <select name="testator.jurisdiction" required>
                     <option value="">Choose a jurisdiction</option><option>Malaysia</option><option>Singapore</option>
                     <option>United States</option>
@@ -198,7 +198,7 @@
             <section class="form-step" data-step="1">
               <div class="form-step-header">
                 <span>Step 2</span>
-                <h3>Name your executor.</h3>
+                <h3>Who will carry out your wishes?</h3>
               </div>
               <div class="field-grid">
                 <label>
@@ -216,18 +216,26 @@
               <div class="form-step-header inline">
                 <div>
                   <span>Step 3</span>
-                  <h3>Add beneficiaries.</h3>
+                  <h3>Who will inherit?</h3>
                 </div>
                 <button class="button small" type="button" id="addBeneficiary">Add beneficiary</button>
               </div>
-              <div class="repeater" id="beneficiaries"></div><p id="allocation" role="status"></p>
+              <p>These shares apply to what remains after specific gifts. Add everyone first, then split the estate or enter your own percentages.</p>
+              <div class="distribution">
+                <div><strong id="allocation" role="status"></strong>
+                  <button type="button" id="divide" class="button small">Split equally</button>
+                </div>
+                <div class="allocation-bar" aria-hidden="true"></div>
+                <small id="rounding"></small>
+              </div>
+              <div class="repeater" id="beneficiaries"></div>
             </section>
 
             <section class="form-step" data-step="3">
               <div class="form-step-header inline">
                 <div>
                   <span>Step 4</span>
-                  <h3>List assets or gifts.</h3>
+                  <h3>Specific gifts</h3>
                 </div>
                 <button class="button small" type="button" id="addAsset">Add asset</button>
               </div>
@@ -238,11 +246,11 @@
               <div class="form-step-header inline">
                 <div>
                   <span>Step 5</span>
-                  <h3>Guardians and personal wishes.</h3>
+                  <h3>Guardians and wishes</h3>
                 </div>
                 <button class="button small" type="button" id="addGuardian">Add guardian</button>
               </div>
-              <div class="repeater" id="guardians"></div>
+              <p>Optional. If you have children, consider who could care for them. Confirm that they’re willing and check local rules.</p><div class="repeater" id="guardians"></div>
               <label class="textarea-label">
                 Personal wishes
                 <textarea name="wishes" rows="6" placeholder="Memorial preferences, messages to loved ones, care instructions, or other wishes."></textarea>
@@ -252,14 +260,16 @@
             <section class="form-step review-step" data-step="5">
               <div class="form-step-header">
                 <span>Step 6</span>
-                <h3>Review your draft.</h3>
+                <h3>Review your draft</h3>
               </div>
+              <div class="validation-panel" id="validationPanel"></div>
+              <div id="overview"></div>
               <div class="review-actions">
                 <button class="button primary" type="button" id="downloadPdf">Print / Save PDF</button>
                 <button class="button secondary" type="button" id="downloadWord">Download Word</button>
                 <button class="button secondary" type="button" id="downloadText">Download text</button>
               </div>
-              <div class="validation-panel" id="validationPanel"></div>
+
               <div class="plan-recommendation" id="planRecommendation" hidden></div>
               <pre class="will-preview" id="willPreview" aria-label="Generated will preview"></pre>
               <div class="notify-panel">
@@ -269,6 +279,7 @@
               </div>
             </section>
 
+            <div class="step-alert" role="alert" tabindex="-1" hidden></div>
             <div class="form-controls">
               <button class="button secondary" type="button" id="prevStep">Back</button>
               <button class="button primary" type="button" id="nextStep">Continue</button>
@@ -326,7 +337,7 @@
         <h2>Before you start</h2>
         <div class="lines">
           <details open><summary>Is my will legally binding?</summary><p>Downloading a draft alone doesn’t make it legally binding. Local law determines who can make a will and how to sign and witness it. Consult a qualified local lawyer if you’re unsure.</p></details>
-          <details><summary>Can I come back later?</summary><p>Choose Save draft and set a passphrase. Save again after changes. Resume draft opens your browser copy or an encrypted backup on another device. We can’t recover a forgotten passphrase.</p></details>
+          <details><summary>Can I come back later?</summary><p>Choose Save draft and set a passphrase. Enable encrypted autosave for this tab or save again after changes. Resume draft opens your browser copy or an encrypted backup on another device. We can’t recover a forgotten passphrase.</p></details>
           <details><summary>Where is my information kept?</summary><p>Your draft stays in your browser. PDF, Word and text exports are unencrypted. Keep them private. Questions sent to the AI helper and payment details go to separate services.</p></details>
           <details><summary>Do I need to pay?</summary><p>No. Drafting, saving and exporting are free. You can buy a signing companion separately.</p></details>
           <a href="assets/willcrafty-onboarding.mp4" class="tour" target="_blank" rel="noopener">Watch the walkthrough →</a>

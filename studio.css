@@ -128,3 +128,38 @@ input:focus,select:focus,textarea:focus {border-color:var(--brand-strong);box-sh
  .hero {padding-bottom:19vw}
 }
 @media(max-width:360px){.adjust {bottom:-13%}.hero {padding-bottom:23vw}}
+
+/* Builder feedback and review */
+[data-vault-status] {font-size:14px;color:var(--muted);display:block;margin-top:5px}
+#create .builder-heading>div {flex:1;min-width:0}
+#create .builder-heading {gap:10px}
+#create .form-step-header.inline {flex-wrap:wrap}
+.form-step>p,.step-alert {line-height:1.5}
+.distribution {padding:16px;background:#f1edff;border-radius:16px;margin-block:20px}
+.distribution>div:first-child {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.allocation-bar {display:flex;overflow:hidden;border-radius:8px;height:12px;background:#ddd6ef;margin:14px 0 4px}
+.allocation-bar i {background:#6546b1}
+.allocation-bar i:nth-child(3n+2) {background:#edac26}
+.allocation-bar i:nth-child(3n+3) {background:#22846c}
+.allocation-bar.excess,.allocation-bar.excess i {background:#b93924}
+#rounding {display:block;line-height:1.5}
+.step-alert {margin-top:18px;padding:16px;border-radius:12px;background:#ffede4;color:#8c281c;scroll-margin-top:110px}
+#overview {margin-bottom:24px;border-top:1px solid var(--line)}
+#overview button {cursor:pointer;text-align:left;width:100%;display:grid;align-items:center;grid-template-columns:130px minmax(0,1fr) auto;border:0;border-bottom:1px solid var(--line);color:var(--ink);background:none;gap:14px;padding:16px 8px}
+#overview button:hover {background:var(--wash)}
+#overview span {overflow-wrap:anywhere}
+#overview b {color:var(--brand-strong)}
+#overview .incomplete b {color:#a43421}
+.review-actions button:disabled,.button:disabled {cursor:not-allowed;transform:none;box-shadow:none}
+.will-preview {background:#fffefa;font:16px/1.65 Georgia,serif}
+#vault-auto {line-height:1.45;font-weight:550}
+#vault-auto input {accent-color:var(--ink);flex:none;width:20px!important;height:20px;padding:0}
+@media(max-width:640px){
+ #overview button {grid-template-columns:1fr auto;gap:5px}
+ #overview span {grid-row:2;grid-column:1/-1}
+ input,select,textarea {font-size:16px}
+ .repeat-card {padding:13px}
+ .will-preview {padding:14px}
+ .form-step-header.inline .button {width:auto}
+ .review-actions {display:grid;grid-template-columns:1fr}
+}

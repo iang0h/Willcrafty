@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   buildWillDocument,
+  equalShares,
   createNotificationDraft,
   generateFileName,
   validateWill,
@@ -133,4 +134,29 @@ test("drafts omit notification emails and separate preparation from signing", ()
   assert.doesNotMatch(document, /@example.com/);
   assert.match(document, /Date and place of signing/);
   assert.match(createNotificationDraft(completeWill, completeWill.beneficiaries[0]).subject, /draft/);
+});
+
+test("equal shares distribute every hundredth in form order", () => {
+  assert.deepEqual(equalShares(3), ["33.34", "33.33", "33.33"]);
+  for (const count of [0, -1, 501, 3.5, NaN]) assert.deepEqual(equalShares(count), []);
+  for (let count = 1; count <= 500; count++) {
+    const shares = equalShares(count);
+    assert.equal(shares.length, count);
+    const units = shares.map(value => Number(value.replace(".", "")));
+    assert.equal(units.reduce((a, b) => a + b), 10000);
+    assert.ok(Math.max(...units) - Math.min(...units) <= 1);
+  }
+});
+
+test("validation issues identify the builder step for each error", () => {
+  const result = validateWill({
+    testator: { ...completeWill.testator, dateOfBirth: "3020-01-01" },
+    executor: { ...completeWill.executor, fullName: "" },
+    beneficiaries: [],
+    assets: [{ name: "Car", share: "100" }],
+    guardians: [{ note: "care" }],
+  });
+  assert.deepEqual(result.issues.map(issue => issue.step), [0, 1, 2, 3, 4]);
+  assert.deepEqual(result.issues.map(issue => issue.message), result.errors);
+  assert.deepEqual(validateWill(completeWill).issues, []);
 });

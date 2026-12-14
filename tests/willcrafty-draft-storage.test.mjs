@@ -21,3 +21,29 @@ test("rejects unsupported content, oversized input and short passphrases", async
   await assert.rejects(sealDraft(draft, "short"));
   await assert.rejects(unlockDraft("x".repeat(maxBytes + 1), pass));
 });
+
+import { createSealer, updateLocal } from "../willcrafty-draft-storage.mjs";
+
+test("session encryption rotates IV and resume can save under the original key", async () => {
+  const seal = await createSealer(pass);
+  const original = await seal(draft);
+  const second = await seal(draft);
+  assert.notEqual(JSON.parse(original).iv, JSON.parse(second).iv);
+  let resumed;
+  await unlockDraft(second, pass, fn => resumed = fn);
+  const updated = await resumed({ ...draft, step: 5 });
+  assert.equal((await unlockDraft(updated, pass)).step, 5);
+});
+
+test("stale writes cannot replace a newer edit or recreate a deleted draft", () => {
+  let value = "original";
+  const storage = { getItem: () => value, setItem: (_, v) => value = v, removeItem: () => value = null };
+  const write = (expected, next, live = true) => updateLocal(storage, "draft", expected, next, () => live);
+  assert.equal(write("original", "stale", false), false);
+  assert.ok(write("original", "newer"));
+  assert.throws(() => write("original", "stale"));
+  assert.equal(value, "newer");
+  assert.ok(write("newer", null));
+  assert.throws(() => write("newer", "stale"));
+  assert.equal(value, null);
+});

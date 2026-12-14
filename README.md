@@ -24,7 +24,7 @@ Then visit `http://localhost:4173`.
 - Plan recommendation logic based on draft complexity
 - Optional AI question helper through a server-side FreeLLMAPI-compatible proxy
 - Local CSS and Web Animations with reduced motion support
-- Manual encrypted saves in this browser or a portable JSON backup. Save again after edits and keep the passphrase safe.
+- Manual encrypted saves in this browser or a portable JSON backup. Opt in to encrypted autosave for the current tab or save again after edits. Keep the passphrase safe.
 - Animated onboarding walkthrough on the landing page
 - HyperFrames and Remotion source files in `video/` for rendering an onboarding MP4
 - Rendered onboarding video at `assets/willcrafty-onboarding.mp4`

@@ -10,15 +10,22 @@ const REQUIRED_EXECUTOR_FIELDS = [
   ["relationship", "Describe your executor's relationship to you."],
 ];
 
+// Divide 10,000 hundredths of a percent, assigning any remainder in form order.
+export function equalShares(count) {
+  if (!Number.isInteger(count) || count < 1 || count > 500) return [];
+  const base = Math.floor(10000 / count);
+  const remainder = 10000 % count;
+  return Array.from({ length: count }, (_, index) =>
+    ((base + (index < remainder ? 1 : 0)) / 100).toFixed(2),
+  );
+}
+
 export function validateWill(will) {
-  const errors = [];
+  const issues = [];
+  const report = (step, message) => issues.push({ step, message });
 
   for (const [field, message] of REQUIRED_TESTATOR_FIELDS) {
-    if (!clean(will?.testator?.[field])) errors.push(message);
-  }
-
-  for (const [field, message] of REQUIRED_EXECUTOR_FIELDS) {
-    if (!clean(will?.executor?.[field])) errors.push(message);
+    if (!clean(will?.testator?.[field])) report(0, message);
   }
 
   const dob = clean(will?.testator?.dateOfBirth);
@@ -26,53 +33,59 @@ export function validateWill(will) {
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   if (dob && (!Number.isFinite(+birth) || birth.toISOString().slice(0, 10) !== dob || +birth >= today)) {
-    errors.push("Enter a real date of birth before today.");
+    report(0, "Enter a real date of birth before today.");
   }
+
+  for (const [field, message] of REQUIRED_EXECUTOR_FIELDS) {
+    if (!clean(will?.executor?.[field])) report(1, message);
+  }
+
   const executorEmail = clean(will?.executor?.email);
-  if (executorEmail && !validEmail(executorEmail)) errors.push("Check your executor’s email address.");
+  if (executorEmail && !validEmail(executorEmail)) report(1, "Check your executor’s email address.");
 
   const beneficiaries = compactPeople(will?.beneficiaries);
   if (beneficiaries.length === 0) {
-    errors.push("Add at least one beneficiary.");
+    report(2, "Add at least one beneficiary.");
   }
 
   beneficiaries.forEach((person, index) => {
-    if (!person.share) errors.push(`Beneficiary ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
-    if (person.email && !validEmail(person.email)) errors.push(`Check the email for beneficiary ${index + 1}.`);
+    if (!person.share) report(2, `Beneficiary ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
+    if (person.email && !validEmail(person.email)) report(2, `Check the email for beneficiary ${index + 1}.`);
   });
   const beneficiaryShareTotal = roundPercentage(
     beneficiaries.reduce((total, beneficiary) => total + numericShare(beneficiary.share), 0),
   );
   if (beneficiaries.length > 0 && beneficiaryShareTotal !== 100) {
-    errors.push(`Beneficiary distributions must add up to 100%. Currently allocated ${beneficiaryShareTotal}%.`);
+    report(2, `Beneficiary distributions must add up to 100%. Currently allocated ${beneficiaryShareTotal}%.`);
   }
 
   const unnamedBeneficiary = beneficiaries.find((beneficiary) => !clean(beneficiary.fullName));
   if (unnamedBeneficiary) {
-    errors.push("Every beneficiary needs a full legal name.");
+    report(2, "Every beneficiary needs a full legal name.");
   }
 
   const assets = compactAssets(will?.assets);
   const unnamedAsset = assets.find((asset) => !clean(asset.name) || !clean(asset.recipient));
   if (unnamedAsset) {
-    errors.push("Every asset needs a name and recipient.");
+    report(3, "Every asset needs a name and recipient.");
   }
 
   const totals = new Map();
   assets.forEach((asset, index) => {
-    if (!asset.share) errors.push(`Gift ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
+    if (!asset.share) report(3, `Gift ${index + 1} needs a share from 0.01% to 100% with up to two decimal places.`);
     const key = [asset.name, asset.description].map(value => value.toLowerCase().replace(/\s+/g, " ")).join("\n");
     const total = (totals.get(key) || 0) + Math.round(asset.share * 100);
-    if (total > 10000) errors.push(`Gift ${index + 1} would allocate more than 100% of the same asset. Check its share or distinguish it with a description.`);
+    if (total > 10000) report(3, `Gift ${index + 1} would allocate more than 100% of the same asset. Check its share or distinguish it with a description.`);
     totals.set(key, total);
   });
   if (compactPeople(will?.guardians).some(person => !person.fullName)) {
-    errors.push("Add a full legal name for each guardian or remove the entry.");
+    report(4, "Add a full legal name for each guardian or remove the entry.");
   }
 
   return {
-    errors,
-    isValid: errors.length === 0,
+    issues,
+    errors: issues.map(issue => issue.message),
+    isValid: issues.length === 0,
   };
 }
 
@@ -229,7 +242,7 @@ function compactAssets(assets = []) {
     .filter((asset) => asset.name || asset.description || asset.recipient);
 }
 
-function numericShare(value) {
+export function numericShare(value) {
   const text = clean(value);
   if (!/^(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})$/.test(text)) return 0;
   const number = Number(text);

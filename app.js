@@ -1,5 +1,7 @@
 import {
   buildWillDocument,
+  equalShares,
+  numericShare,
   createNotificationDraft,
   generateFileName,
   toWordHtml,
@@ -58,6 +60,10 @@ const agentStatus = document.querySelector("#agentStatus");
 const agentAnswer = document.querySelector("#agentAnswer");
 const acknowledged = new Set();
 let currentStep = 0;
+let vault;
+const stepAlert = document.querySelector(".step-alert");
+const divide = document.querySelector("#divide");
+const rounding = document.querySelector("#rounding");
 let selectedPlan = getPlanById("free");
 
 const repeaterConfig = {
@@ -66,7 +72,7 @@ const repeaterConfig = {
     rows: [
       ["fullName", "Full legal name", "Jon Tan", "text"],
       ["relationship", "Relationship", "Spouse", "text"],
-      ["email", "Email for notification", "jon@example.com", "email"],
+      ["email", "Notification email (optional)", "jon@example.com", "email"],
       ["share", "Estate share (%)", "60", "number"],
     ],
     empty: { fullName: "", relationship: "", email: "", share: "" },
@@ -118,7 +124,7 @@ function updateSample() {
 }
 split.addEventListener("input", updateSample);
 updateSample();
-initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
+vault = initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
   form.reset();
   acknowledged.clear();
   renderRepeaters(will);
@@ -153,7 +159,26 @@ function bindEvents() {
   });
   matchMedia("(max-width: 920px)").addEventListener("change", () => menu(false));
 
-  form.addEventListener("input", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
+  form.addEventListener("input", event => {
+    if (notificationList.contains(event.target)) return;
+    if (event.target.name.startsWith("beneficiaries.")) {
+      rounding.textContent = "";
+      acknowledged.clear();
+    }
+    updateComputedPanels(true);
+  });
+  divide.addEventListener("click", () => {
+    const fields = [...document.querySelectorAll('#beneficiaries input[name$=".share"]')];
+    const values = equalShares(fields.length);
+    if (!values.length) return;
+    if (fields.some((field,i) => field.value && Number(field.value) !== Number(values[i])) &&
+        !confirm("Replace your current percentages with an equal split?")) return;
+    acknowledged.clear();
+    fields.forEach((field,i) => field.value = values[i]);
+    rounding.textContent = 10000 % fields.length
+      ? "To total 100%, the first " + (10000 % fields.length) + " in the list receive an extra 0.01 percentage point each." : "";
+    updateComputedPanels(true);
+  });
   form.addEventListener("change", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
 
   document.querySelector("#prevStep").addEventListener("click", () => {
@@ -167,7 +192,14 @@ function bindEvents() {
     }
     const invalid = steps[currentStep].querySelector(":invalid");
     if (invalid) { invalid.reportValidity(); return; }
-    showStep(Math.min(steps.length - 1, currentStep + 1));
+    const issues = validateWill(readWill()).issues.filter(issue => issue.step === currentStep);
+    if (issues.length) {
+      stepAlert.hidden = false;
+      stepAlert.textContent = issues.map(issue => issue.message).join(" ");
+      stepAlert.focus();
+      return;
+    }
+    showStep(currentStep + 1);
   });
 
   stepButtons.forEach((button) => {
@@ -226,6 +258,7 @@ function renderPricing() {
 }
 
 function showStep(nextStep) {
+  stepAlert.hidden = true;
   currentStep = nextStep;
 
   steps.forEach((step, index) => {
@@ -247,20 +280,25 @@ function showStep(nextStep) {
 
 function addRepeaterRow(type) {
   const will = readWill();
+  if (will[type].length >= 500) return;
   will[type].push({ ...repeaterConfig[type].empty });
   renderRepeaters(will);
-  updateComputedPanels();
+  updateComputedPanels(true);
 }
 
 function removeRepeaterRow(type, index) {
   const will = readWill();
+  const row = will[type][index];
+  if (Object.keys(row).some(key => row[key] && row[key] !== repeaterConfig[type].empty[key])
+      && !confirm("Remove this entry and its details?")) return;
   if (type === "beneficiaries") acknowledged.clear();
   will[type].splice(index, 1);
   renderRepeaters(will);
-  updateComputedPanels();
+  updateComputedPanels(true);
 }
 
 function renderRepeaters(will) {
+  rounding.textContent = "";
   for (const type of Object.keys(repeaterConfig)) {
     const container = document.querySelector(`#${type}`);
     const rows = will[type] || [];
@@ -303,18 +341,69 @@ function readWill() {
   return will;
 }
 
-function updateComputedPanels() {
+function updateComputedPanels(edited = false) {
   const will = readWill();
   const result = validateWill(will);
   const documentText = buildWillDocument(will);
 
-  const allocated = will.beneficiaries.reduce((total,b) => total + Math.round(Number(b.share)*100),0)/100;
-  document.querySelector("#allocation").textContent = "Allocated " + allocated + "% of 100%";
+  if (edited) vault?.changed();
+  const shares = will.beneficiaries.map(b => Math.round(Number(b.share) * 100));
+  const allocated = shares.reduce((a,b) => a + b, 0);
+  const invalid = will.beneficiaries.some(b => b.share.trim() && !numericShare(b.share));
+  const remainder = Math.abs(10000 - allocated) / 100;
+  divide.disabled = shares.length === 0;
+  document.querySelector("#allocation").textContent = invalid ? "Check your percentages"
+    : allocated === 10000 ? "100% allocated" : (allocated / 100) + "% allocated · " + remainder + (allocated > 10000 ? "% over" : "% left");
+  const bar = document.querySelector(".allocation-bar");
+  bar.classList.toggle("excess", invalid || allocated > 10000);
+  bar.replaceChildren(...(invalid ? [] : shares.map(value => {
+    const piece = document.createElement("i");
+    piece.style.width = (value / 100) + "%";
+    return piece;
+  })));
+  if (!stepAlert.hidden) {
+    stepAlert.textContent = result.issues.filter(i => i.step === currentStep).map(i => i.message).join(" ");
+    stepAlert.hidden = !stepAlert.textContent;
+  }
+  if (currentStep === 5) renderOverview(will, result);
   preview.textContent = documentText;
   renderValidation(result);
   renderPlanRecommendation(will);
   renderNotifications(will);
   updateCompletion(will, result);
+}
+
+function renderOverview(will, result) {
+  const summaries = [
+    [will.testator.fullName, will.testator.jurisdiction].filter(Boolean).join(" · "),
+    will.executor.fullName,
+    will.beneficiaries.filter(b => b.fullName).map(b => b.fullName + "  " + b.share + "%").join(" · "),
+    will.assets.filter(a => a.name).map(a => a.name + " → " + a.recipient).join(" · "),
+    [...will.guardians.map(g => g.fullName), will.wishes ? "Personal wishes included" : ""].filter(Boolean).join(" · ")
+  ];
+  document.querySelector("#overview").replaceChildren(...summaries.map((summary, index) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    const title = document.createElement("strong");
+    title.textContent = stepButtons[index].textContent;
+    const detail = document.createElement("span");
+    const issue = result.issues.find(i => i.step === index);
+    detail.textContent = issue?.message || summary || "None added";
+    const action = document.createElement("b");
+    action.textContent = issue ? "Fix →" : "Edit";
+    row.classList.toggle("incomplete", !!issue);
+    row.append(title, detail, action);
+    row.onclick = () => {
+      showStep(index);
+      if (issue) {
+        stepAlert.textContent = issue.message;
+        stepAlert.hidden = false;
+      }
+      steps[index].querySelector("input, textarea, button")?.focus({preventScroll:true});
+    };
+    return row;
+  }));
+  document.querySelectorAll(".review-actions button").forEach(button => button.disabled = !result.isValid);
 }
 
 function renderValidation(result) {

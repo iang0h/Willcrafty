@@ -4,7 +4,7 @@
 
 ## Privacy Principles
 
-- Drafts stay in memory until you choose to save. Save again after changes. An encrypted copy can be stored locally or downloaded as a backup. Ordinary document exports are unencrypted.
+- Drafts stay in memory until you choose to save. Save again after changes or opt in to encrypted autosave for this tab. Autosave keeps a non-extractable encryption key in memory during the session. An encrypted copy can be stored locally or downloaded as a backup. Ordinary document exports are unencrypted.
 - No account is required for the free draft.
 - Users download and control their own documents.
 - The app separates the private will builder from optional external services.
