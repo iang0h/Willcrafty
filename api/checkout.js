@@ -110,11 +110,13 @@ async function checkoutHandler(req, res) {
       body: params,
     });
   } catch {
+    await require("../lib/monitor.js")("checkout");
     return sendJson(res, 502, { error: "stripe_unreachable" });
   }
 
   const stripePayload = await stripeResponse.json().catch(() => ({}));
   if (!stripeResponse.ok || !stripePayload.url) {
+    await require("../lib/monitor.js")("checkout");
     return sendJson(res, 502, { error: "checkout_session_failed" });
   }
 

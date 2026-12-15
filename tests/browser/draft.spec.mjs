@@ -44,6 +44,11 @@ test("split, autosave, reopen and export an encrypted local draft", async ({ pag
   await expect(last).toHaveValue("Changed Example", { timeout: 15000 });
   await step(5);
   await expect(page.locator("#downloadText")).toBeEnabled();
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator("#downloadPdf").click();
+  await expect(page.locator("#printDocument")).toContainText("Witness 2");
+  const pdf = await page.pdf({preferCSSPageSize:true});
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length).toBeGreaterThanOrEqual(3);
   const download = page.waitForEvent("download");
   await page.locator("#downloadText").click();
   expect((await download).suggestedFilename()).toMatch(/\.txt$/);

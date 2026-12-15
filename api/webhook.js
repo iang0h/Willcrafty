@@ -94,6 +94,7 @@ async function webhook(req, res) {
     return sendJson(res, 200, { received: true });
   } catch {
     // Stripe retries transient failures. The database key and Resend key deduplicate.
+    await require("../lib/monitor.js")("fulfilment");
     return sendJson(res, 503, { error: "fulfilment_pending" });
   }
 }

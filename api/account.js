@@ -152,5 +152,9 @@ module.exports = async function account(req,res) {
       return row ? send(200,row) : send(404);
     }
     return send(403);
-  } catch(e) {return send(e.message==="expired" ? 401 : 502);}
+  } catch(e) {
+    if(e.message==="expired") return send(401);
+    await require("../lib/monitor.js")("accounts");
+    return send(502);
+  }
 };

@@ -1,10 +1,10 @@
 # WillCrafty
 
-WillCrafty is a static, mobile-first willmaker prototype built with plain HTML, CSS, and JavaScript. It uses Tiffany Blue (`#0ABAB5`) as the main brand color and keeps the will creation flow private by default: no account, no server database, and no packages to install.
+WillCrafty uses a local-first HTML and JavaScript builder with optional Vercel functions. Read accounts.md and billing.md before enabling hosted services. Set SENTRY_DSN only for optional server-side status reporting with fixed service labels. No personal fields are included.
 
 ## Open The App
 
-Open `index.html` in a browser, or run a tiny local server from this folder:
+Run a tiny local server from this folder:
 
 ```bash
 python3 -m http.server 4173
@@ -93,3 +93,11 @@ The durable pattern is:
 - Spec reviewers check requirement fit.
 - Code-quality reviewers check bugs, tests, privacy, security, and maintainability.
 - The main agent integrates and runs final verification.
+
+## Release checks
+
+Run node --test tests/*.mjs. For end-to-end checks use a disposable development checkout with @playwright/test and @axe-core/playwright installed and Chromium available. Run npx playwright test tests/browser --workers=1 against the local server, or set WILLCRAFTY_URL to the target origin. Use fictional data only. Verify PDF pagination with the browser headers and footers disabled.
+
+## Launch gates
+
+Arrange independent legal review for every jurisdiction. Sabah, Sarawak, Labuan, Muslim and uncertain cases require specialist help. English remains the document language. Obtain provider agreements before accepting review or family orders. Have a Malaysian privacy professional review notices, operator contact details, retention periods, data transfers and consent before collecting cloud records.
