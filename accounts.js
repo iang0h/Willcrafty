@@ -100,7 +100,7 @@ export async function initAccounts({readWill,restoreWill,getStep,beforeRestore,m
     if (data.billing) {
       add(membership,"p","Vault · RM49 per year, automatically renewed until cancelled. " +
         (data.ending ? "Cancellation scheduled." : data.active ? "Active." : "Existing copies can still be opened and deleted.") +
-        " Cancel renewal before deleting your account. Stripe checkout displays Fourtype.com.");
+        " Cancel renewal before deleting your account.");
       add(membership,"button",data.exists?"Manage billing":"Subscribe to Vault",async()=>{
         const {url}=await api(data.exists?"portal":"subscribe");
         if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(new URL(url).origin)) throw Error();

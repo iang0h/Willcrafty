@@ -101,6 +101,16 @@ async function checkoutHandler(req, res) {
 
   let stripeResponse;
   try {
+    // Verify the merchant before sending any buyer details to Checkout.
+    const account = await fetch("https://api.stripe.com/v1/account", {
+      headers: { Authorization: `Bearer ${stripeSecretKey}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    const merchant = account.ok ? await account.json() : null;
+    if (merchant?.id !== "acct_1UY5BFPvSdj9X9t0" || !merchant.charges_enabled ||
+        (process.env.VERCEL_ENV === "production" && !/^(sk|rk)_live_/.test(stripeSecretKey))) {
+      return sendJson(res, 503, { error: "checkout_not_configured" });
+    }
     stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
       headers: {

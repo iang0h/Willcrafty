@@ -170,3 +170,31 @@ test("Stripe webhook rejects invalid events, records purchases once and retries 
   assert.equal(result.statusCode, 200);
   assert.equal(historyFilter, 'eq.maya@example.com');
 });
+
+test("Plus sends buyer details only to OnlineLah checkout", async t => {
+  const previous = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "mock";
+  t.after(() => {
+    if (previous === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previous;
+  });
+  let id = "other", sessions = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api.stripe.com/v1/account") {
+      assert.equal(options.body, undefined);
+      return Response.json({ id, charges_enabled: true });
+    }
+    sessions++;
+    assert.equal(options.body.toString().includes("unit_amount%5D=14900"), true);
+    return Response.json({id:"cs_test_mock",url:"https://checkout.stripe.com/mock"});
+  });
+  const req = {method:"POST",headers:{host:"willcrafty.vercel.app"},body:{planId:"plus",email:"test@example.org"}};
+  const res = createMockResponse();
+  await checkout(req,res);
+  assert.equal(res.statusCode,503);
+  assert.equal(sessions,0);
+  id = "acct_1UY5BFPvSdj9X9t0";
+  await checkout(req,res);
+  assert.equal(res.statusCode,200);
+  assert.equal(sessions,1);
+});
