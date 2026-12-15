@@ -1,0 +1,32 @@
+#localRules, .sign-guide {
+  min-width:0; margin:1.3rem 0; padding:1rem 1.2rem; background:#effaf5;
+  color:#124944; border:1px solid #b6dfd6; border-radius:16px;
+}
+#localRules legend, .sign-guide summary { font-weight:700 }
+#localRules label { margin-bottom:1rem }
+.sign-guide summary { cursor:pointer }
+.sign-guide li { margin-bottom:.75rem }
+@media print {
+  @page {
+    size:A4; margin:20mm 21mm;
+    @bottom-left { content:"WillCrafty   /   Private draft"; font:9pt Arial; color:#385a54 }
+    @bottom-right { content:counter(page) "  /  " counter(pages); font:9pt Arial; color:#385a54 }
+  }
+  html, body { background:white!important; margin:0; padding:0 }
+  #printDocument {
+    padding:0; color:#182c2a; font:11.5pt/1.45 Georgia,serif;
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  #printDocument small { font:9pt Arial; letter-spacing:1pt; color:#146258 }
+  #printDocument :is(h1,h2,h3) {
+    max-width:none; margin:6mm 0 3mm; font: bold 14pt/1.16 Georgia,serif;
+    letter-spacing:normal; color:#104c44; break-after:avoid;
+  }
+  #printDocument h1 { font-size:20pt; padding-bottom:5mm; border-bottom:1pt solid }
+  #printDocument p { font:inherit; color:inherit; margin:2mm 0; orphans:3; widows:3; white-space:pre-wrap }
+  #printDocument section { break-before:page; margin:0; padding:0 }
+  #printDocument article { break-inside:avoid; margin-top:7mm }
+  #printDocument article h3 { font: bold 11pt Arial }
+  #printDocument article div { font:10pt Arial; padding:5mm 0 3mm; border-bottom:.6pt solid #899d99 }
+  #printDocument section:last-child p { margin-top:8mm }
+}

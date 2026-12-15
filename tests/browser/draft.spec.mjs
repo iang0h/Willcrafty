@@ -14,6 +14,8 @@ test("split, autosave, reopen and export an encrypted local draft", async ({ pag
   await field("testator.dateOfBirth").fill("1990-08-02");
   await field("testator.address").fill("Sample Road");
   await field("testator.jurisdiction").selectOption("Malaysia");
+  await field("testator.region").selectOption("peninsula");
+  await field("testator.route").selectOption("civil");
   await next();
   await field("executor.fullName").fill("Test Executor");
   await field("executor.relationship").fill("Friend");

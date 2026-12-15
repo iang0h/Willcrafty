@@ -14,7 +14,7 @@ const CHECKOUT_PLANS = {
   family: {
     id: "family",
     name: "Family Pack",
-    amount: 89900,
+    amount: 24900,
     description: "Two coordinated will drafts with family signing and asset planning support.",
   },
 };
@@ -37,6 +37,7 @@ function buildCheckoutParams({ origin, plan, contact = {} }) {
   params.set("line_items[0][price_data][unit_amount]", String(plan.amount));
   params.set("line_items[0][price_data][product_data][name]", plan.name);
   params.set("line_items[0][price_data][product_data][description]", plan.description);
+  params.set("metadata[product]", "willcrafty");
   params.set("metadata[planId]", plan.id);
   params.set("metadata[planName]", plan.name);
 
@@ -74,6 +75,10 @@ async function checkoutHandler(req, res) {
     body = await readJsonBody(req);
   } catch {
     return sendJson(res, 400, { error: "invalid_json" });
+  }
+
+  if (body?.history === true) {
+    return orderHistory(req, res);
   }
 
   if (body?.sessionId !== undefined) {
@@ -146,6 +151,7 @@ async function verifyCheckout(sessionId, key, res) {
       test: !session.livemode,
       planId: plan.id,
       reference: session.payment_intent,
+      created: session.created,
       pack: plan.id === "plus" ? executionPack() : undefined,
     });
   } catch {
@@ -232,3 +238,45 @@ checkoutHandler.buildCheckoutParams = buildCheckoutParams;
 checkoutHandler.isAllowedOrigin = isAllowedOrigin;
 
 module.exports = checkoutHandler;
+
+async function orderStore(query, method = "GET", body) {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
+  if (!SUPABASE_URL || !key) throw new Error("store_unavailable");
+  const response = await fetch(new URL("/rest/v1/willcrafty_orders" + query, SUPABASE_URL), {
+    method,
+    headers: {
+      apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json",
+      Prefer: method === "POST" ? "resolution=ignore-duplicates,return=minimal" : "return=minimal",
+    },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error("store_error");
+  if (method === "GET") return response.json();
+}
+
+async function orderHistory(req, res) {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
+  if (!SUPABASE_URL || !key) return sendJson(res, 503, { error: "history_unavailable" });
+  const authorization = req.headers.authorization || "";
+  if (!/^Bearer [^\s]+$/.test(authorization)) return sendJson(res, 401, { error: "login_required" });
+  try {
+    const auth = await fetch(new URL("/auth/v1/user", SUPABASE_URL), {
+      headers: { apikey: key, authorization }, signal: AbortSignal.timeout(5000),
+    });
+    const user = auth.ok && await auth.json();
+    if (!user.email_confirmed_at || !user.email) return sendJson(res, 401, { error: "verify_email" });
+    const filter = new URLSearchParams({
+      email: "eq." + user.email.trim().toLowerCase(),
+      select: "session_id,plan_id,amount,created_at,live",
+      order: "created_at.desc", limit: "100",
+    });
+    const orders = await orderStore("?" + filter);
+    return sendJson(res, 200, { orders });
+  } catch {
+    return sendJson(res, 503, { error: "history_unavailable" });
+  }
+}
+
+module.exports.orderStore = orderStore;
+module.exports.sendJson = sendJson;

@@ -47,3 +47,32 @@ test("stale writes cannot replace a newer edit or recreate a deleted draft", () 
   assert.throws(() => write("newer", "stale"));
   assert.equal(value, null);
 });
+
+import { saveVersion, listVersions } from "../willcrafty-draft-storage.mjs";
+
+test("separate snapshots retain encrypted planning details and can be removed independently", async () => {
+  const map = new Map();
+  const store = {
+    get length() { return map.size; },
+    key: i => [...map.keys()][i],
+    getItem: key => map.get(key),
+    setItem: (key, value) => map.set(key, value),
+    removeItem: key => map.delete(key),
+  };
+  const planning = { instructions: ["my confidential plan", { shares: [true, null, 27] }] };
+  const planned = { ...draft, will: { ...draft.will, planning } };
+  const seal = await createSealer(pass);
+  const text = await seal(planned);
+  saveVersion(store, text, "First");
+  saveVersion(store, await seal(draft));
+  const versions = listVersions(store);
+  assert.equal(versions.length, 2);
+  const first = versions.find(item => item.label === "First");
+  assert.ok(!first.raw.includes("my confidential plan"));
+  assert.deepEqual(await unlockDraft(first.encrypted, pass), planned);
+  updateLocal(store, first.id, first.raw, null, () => true);
+  assert.equal(listVersions(store).length, 1);
+  for (const planning of [new Date(), { other: Infinity }, { extra: "x".repeat(512001) }]) {
+    await assert.rejects(seal({ ...draft, will: { ...draft.will, planning } }));
+  }
+});

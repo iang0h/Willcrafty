@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
       name="description"
-      content="WillCrafty helps you create a clear, free will draft with no hidden fees and no server-side data storage."
+      content="WillCrafty helps you create a clear, free will draft with no hidden fees and optional encrypted saves."
     >
     <title>WillCrafty | Your will, your way</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -13,6 +13,11 @@
     <link rel="stylesheet" href="type.css">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="studio.css">
+    <link rel="stylesheet" href="planner.css">
+    <link rel="stylesheet" href="accounts.css">
+    <link rel="stylesheet" href="languages.css">
+    <link rel="stylesheet" href="documents.css">
+    <link rel="stylesheet" href="workspace.css">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -88,7 +93,7 @@
                 "name": "Does WillCrafty store my will?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "The static WillCrafty builder keeps draft data in the browser during the session and does not store completed will draft data on WillCrafty servers."
+                  "text": "Your draft stays in your browser unless you explicitly save an encrypted cloud copy."
                 }
               },
               {
@@ -124,7 +129,9 @@
         <a href="#how-it-works">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#security">FAQ</a>
-        <a href="#agent">Ask a question</a>
+        <button type="button" data-tools>Planning tools</button>
+        <button type="button" data-account hidden>Account</button>
+        <select id="language" aria-label="Language"><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh">简体中文</option></select>
       </nav>
       <button class="button secondary resume" data-vault="open">Resume draft</button>
       <button class="nav-toggle" type="button" aria-label="Toggle navigation">
@@ -138,6 +145,11 @@
         <div class="builder-heading">
           <div><h2>My will</h2><span data-vault-status role="status">Not yet saved</span></div>
           <button type="button" class="button secondary" data-vault="save">Save draft</button>
+        </div>
+        <div class="workbench">
+          <button data-tools type="button">Planning tools</button>
+          <button id="newDraft" type="button">New draft</button>
+          <button data-policy type="button">Privacy</button>
         </div>
         <div class="builder-app">
           <aside class="builder-rail" aria-label="Will creation progress">
@@ -226,6 +238,11 @@
                   <button type="button" id="divide" class="button small">Split equally</button>
                 </div>
                 <div class="allocation-bar" aria-hidden="true"></div>
+                <label id="pair" hidden><span>Split between two</span>
+                  <input type="range" min="1" max="99" value="50" aria-label="First beneficiary percentage">
+                  <span id="pairValues"></span>
+                  <button type="button" class="button small">Apply split</button>
+                </label>
                 <small id="rounding"></small>
               </div>
               <div class="repeater" id="beneficiaries"></div>
@@ -333,12 +350,22 @@
           <a class="button primary" href="#create">Start my will →</a>
         </div>
       </section>
+      <section class="section guide" id="planning">
+        <h2>Beyond your will</h2>
+        <div class="lines">
+          <h3>Put your plans in one place</h3>
+          <p>Map your family, estimate your estate in ringgit, and make notes about pets and digital accounts. Write a separate letter to the people you love.</p>
+          <p>These notes stay separate from your will. Use Save draft to keep both together in an encrypted copy.</p>
+          <button type="button" class="button primary" data-tools>Planning tools</button>
+          <a class="tour" href="#agent">Ask a question</a>
+        </div>
+      </section>
       <section class="section guide" id="security">
         <h2>Before you start</h2>
         <div class="lines">
           <details open><summary>Is my will legally binding?</summary><p>Downloading a draft alone doesn’t make it legally binding. Local law determines who can make a will and how to sign and witness it. Consult a qualified local lawyer if you’re unsure.</p></details>
           <details><summary>Can I come back later?</summary><p>Choose Save draft and set a passphrase. Enable encrypted autosave for this tab or save again after changes. Resume draft opens your browser copy or an encrypted backup on another device. We can’t recover a forgotten passphrase.</p></details>
-          <details><summary>Where is my information kept?</summary><p>Your draft stays in your browser. PDF, Word and text exports are unencrypted. Keep them private. Questions sent to the AI helper and payment details go to separate services.</p></details>
+          <details><summary>Where is my information kept?</summary><p>Your draft stays in your browser by default. PDF, Word and text exports are unencrypted. Keep them private. Questions sent to the AI helper and payment details go to separate services.</p></details>
           <details><summary>Do I need to pay?</summary><p>No. Drafting, saving and exporting are free. You can buy a signing companion separately.</p></details>
           <a href="assets/willcrafty-onboarding.mp4" class="tour" target="_blank" rel="noopener">Watch the walkthrough →</a>
         </div>
@@ -393,8 +420,22 @@
         <a class="button primary" href="#create">Start my will →</a>
         <p>WillCrafty provides self-help drafting tools. For legal advice, consult a qualified lawyer.</p>
       </section>
+      <footer><button data-policy type="button">Privacy</button> · <a href="mailto:hello@willcrafty.com">Contact support</a></footer>
     </main>
 
+    <dialog class="notify-dialog" id="policy" aria-labelledby="policyTitle">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close">×</button>
+        <h2 id="policyTitle">Your information</h2>
+        <p>Drafting is local by default. Your names, family details, inheritance choices and notes stay in this tab until you save. We cannot reset an encryption passphrase.</p>
+        <p>Local versions remain until you delete them under Resume draft or clear browser storage. Labels and dates are visible on this device. Use neutral labels. New draft clears the form without deleting saved copies.</p>
+        <p>Cloud saves, when enabled, send encrypted copies to Supabase with your consent. Account email, support topics and dates are separate from your will. Manage or delete cloud versions and your account from Account.</p>
+        <p>Stripe handles payment. Order records can be kept for billing and statutory obligations after account deletion. Where enabled, Resend delivers order emails. Hosting and service providers may process data outside Malaysia.</p>
+        <p>The AI service receives the question you submit. Leave out private details. Ordinary document and letter exports are unencrypted. You control the downloaded files.</p>
+        <p>For access, correction, withdrawal or deletion requests, contact <a href="mailto:hello@willcrafty.com">hello@willcrafty.com</a>. Never email your will or passphrase.</p>
+        <button class="button primary">Close</button>
+      </form>
+    </dialog>
     <dialog class="notify-dialog" id="notifyDialog">
       <form method="dialog">
         <button class="dialog-close" value="close" aria-label="Close notification preview">×</button>
@@ -436,5 +477,6 @@
 
     <script type="module" src="payment.js"></script>
     <script type="module" src="app.js"></script>
+    <script type="module" src="languages.js"></script>
   </body>
 </html>

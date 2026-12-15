@@ -1,0 +1,13 @@
+#language {width:auto;max-width:100%;min-height:38px;padding:6px 10px;border:1px solid currentColor;border-radius:22px;background:transparent;font:inherit;cursor:pointer}
+.language-notice {display:block;margin-top:14px;font-size:14px;line-height:1.4;color:var(--muted)}
+.builder-heading .language-notice {flex-basis:100%;margin-top:0}
+html:lang(ms) .hero h1 {font-size:clamp(46px,6vw,78px)}
+html:lang(zh) h1,html:lang(zh) h2,html:lang(zh) h3 {letter-spacing:0;line-height:1.16}
+html:lang(ms) .adjust {font-size:3cqw}
+html:not(:lang(en)) .main-nav a {padding-inline:8px}
+html:not(:lang(en)) .hero-actions {flex-wrap:wrap}
+@media(max-width:640px){
+  html:lang(ms) .hero h1 {font-size:clamp(40px,10vw,60px)}
+  html:not(:lang(en)) .step-nav button {font-size:12px;overflow-wrap:anywhere}
+  html:not(:lang(en)) .hero-actions {gap:12px}
+}

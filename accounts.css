@@ -1,0 +1,10 @@
+.accounts {padding:clamp(18px,4vw,36px);overflow-wrap:anywhere;color:var(--ink)}
+.accounts h2 {font-size:38px}
+.accounts h3 {font-size:24px;margin:24px 0 8px}
+.accounts label {margin:16px 0;font-weight:600}
+.accounts button:not(.dialog-close) {border:1.5px solid;background:var(--cream);border-radius:28px;padding:10px 15px;margin:6px;cursor:pointer;color:var(--ink)}
+.accounts button:not(.dialog-close):hover,.accounts #saveCloud {background:var(--ink);color:white}
+.accounts .agree {display:flex;align-items:center}
+.accounts .agree input {width:20px;min-height:20px;flex:none}
+.accounts #versions>div {padding:8px 0;border-top:1px solid var(--line)}
+.accounts [role=status] {font-weight:650;color:var(--brand-strong)}

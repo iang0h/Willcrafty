@@ -1,4 +1,4 @@
-import { createSealer, unlockDraft, maxBytes, updateLocal } from "./willcrafty-draft-storage.mjs";
+import { createSealer, unlockDraft, maxBytes, updateLocal, listVersions, saveVersion } from "./willcrafty-draft-storage.mjs";
 
 const storageKey = "willcrafty.encrypted.v1";
 
@@ -19,6 +19,11 @@ export function initVault({ readWill, restoreWill, getStep }) {
       <button type="button" class="dialog-close" aria-label="Close">×</button>
       <h2 id="vault-title"></h2>
       <p id="vault-info"></p>
+      <label id="vault-history" style="min-width:0">Local drafts and version history<select style="min-width:0;max-width:100%"></select></label>
+      <label id="vault-label">Snapshot label (optional)
+        <input type="text" maxlength="48" placeholder="Plan A" autocomplete="off">
+        <small>Labels and dates are visible on this device. Avoid names and private details.</small>
+      </label>
       <label id="vault-file">Encrypted backup<input type="file" accept=".json,application/json"></label>
       <label style="display:grid">Passphrase<input type="password" minlength="12" required placeholder="At least 12 characters"></label>
       <label id="vault-repeat">Confirm passphrase<input type="password" autocomplete="new-password"></label>
@@ -27,6 +32,7 @@ export function initVault({ readWill, restoreWill, getStep }) {
       <p role="status"></p>
       <div class="dialog-actions">
         <button class="button primary" value="local"></button>
+        <button class="button secondary" value="snapshot">Save separate snapshot</button>
         <button class="button secondary" value="file"></button>
         <button type="button" class="button small" value="delete">Delete local copy</button>
       </div>
@@ -40,7 +46,11 @@ export function initVault({ readWill, restoreWill, getStep }) {
   const local = find("[value=local]");
   const backup = find("[value=file]");
   const remove = find("[value=delete]");
-  let saving, busy, saved;
+  const history = find("#vault-history select");
+  const label = find("#vault-label input");
+  const copy = find("[value=snapshot]");
+  let saving, busy, saved, versions = [];
+  const selected = () => versions.find(item => item.id === history.value);
 
   const auto = find("#vault-auto input");
   const disable = find("[value=stop]");
@@ -64,8 +74,19 @@ export function initVault({ readWill, restoreWill, getStep }) {
     disable.style.display = "";
     report("Autosave on · encrypted");
   }
-  function write(text, expected, version) {
+  function write(text, expected, version, archive = false) {
     const commit = () => {
+      if (archive && expected && version === revision && localStorage.getItem(storageKey) === expected) {
+        const id = saveVersion(localStorage, expected);
+        try {
+          updateLocal(localStorage, storageKey, expected, text, () => version === revision);
+        } catch (error) {
+          localStorage.removeItem(id);
+          throw error;
+        }
+        saved = text;
+        return true;
+      }
       if (updateLocal(localStorage, storageKey, expected, text, () => version === revision)) {
         saved = text;
         return true;
@@ -118,8 +139,13 @@ export function initVault({ readWill, restoreWill, getStep }) {
     stop();
     status.textContent = "Autosave off. Save again after editing.";
   };
-  file.onchange = () => {
-    auto.disabled = !!file.files.length;
+  file.onchange = history.onchange = () => {
+    const version = selected();
+    auto.disabled = !!file.files.length || !!version;
+    file.required = !saving && !saved && !version;
+    remove.style.display = saving || file.files.length || (!saved && !version) ? "none" : "";
+    remove.textContent = version ? "Delete this version" : "Delete local copy";
+    local.textContent = saving ? "Save in browser" : file.files.length ? "Open backup" : version ? "Restore version" : "Open draft";
     if (auto.disabled) auto.checked = false;
   };
 
@@ -132,6 +158,16 @@ export function initVault({ readWill, restoreWill, getStep }) {
     saved = null;
     let available = true;
     try { saved = localStorage.getItem(storageKey); } catch { available = false; }
+    versions = [];
+    if (available && !saving) versions = listVersions(localStorage);
+    history.replaceChildren();
+    if (saved) history.add(new Option("Current working draft", ""));
+    for (const item of versions) {
+      history.add(new Option((item.label || "Previous version") + " · " + new Date(item.time).toLocaleString(), item.id));
+    }
+    find("#vault-history").style.display = versions.length ? "grid" : "none";
+    find("#vault-label").style.display = saving && available ? "grid" : "none";
+    copy.style.display = saving && available ? "" : "none";
     if (sealer && previous !== saved) stop("Local draft changed · autosave off");
     find("#vault-auto").style.display = navigator.locks && available && (saving || saved) ? "flex" : "none";
     auto.disabled = false;
@@ -139,8 +175,8 @@ export function initVault({ readWill, restoreWill, getStep }) {
     disable.style.display = sealer ? "" : "none";
     find("h2").textContent = saving ? "Save your draft" : "Resume a draft";
     find("#vault-info").textContent = saving
-      ? "Save one encrypted draft in this browser or download a backup. Clearing browser data removes the local copy. Save again after edits unless autosave is on. We can’t recover a lost passphrase."
-      : (saved ? "Open the draft in this browser or select an encrypted backup." : "No local draft here. Choose a backup you downloaded earlier.");
+      ? "Save your working draft, keep a separate snapshot or download a backup. Manual replacements keep the prior version. Autosaves update only the working draft. Clearing browser data erases all local copies. Lost passphrases can’t be recovered."
+      : (versions.length ? "Use the passphrase from when you saved each version. Restored versions open with autosave off. Selecting a backup file overrides this list." : saved ? "Open the draft in this browser or select an encrypted backup." : "No local draft here. Choose a backup you downloaded earlier.");
     find("#vault-file").style.display = saving ? "none" : "grid";
     find("#vault-repeat").style.display = saving ? "grid" : "none";
     pass.autocomplete = saving ? "new-password" : "current-password";
@@ -152,15 +188,26 @@ export function initVault({ readWill, restoreWill, getStep }) {
     backup.style.display = saving ? "" : "none";
     backup.textContent = "Download backup";
     status.textContent = available ? "" : "Browser storage unavailable. Use a backup file.";
+    file.onchange();
     if (!crypto.subtle) {
       status.textContent = "Encryption requires a secure HTTPS connection.";
-      local.disabled = backup.disabled = true;
+      local.disabled = backup.disabled = copy.disabled = true;
     }
     if (!dialog.open) dialog.showModal();
   }
 
   remove.onclick = async () => {
-    if (!confirm("Delete the encrypted draft in this browser? This cannot be undone.")) return;
+    const item = selected();
+    if (item) {
+      if (!confirm("Permanently delete the selected version? Other drafts will remain.")) return;
+      try {
+        updateLocal(localStorage, item.id, item.raw, null, () => true);
+        await open("open");
+        status.textContent = "Version deleted.";
+      } catch { status.textContent = "Couldn’t delete this version. Reopen the list."; }
+      return;
+    }
+    if (!confirm("Permanently delete the working draft? Saved versions remain until deleted individually.")) return;
     try {
       stop();
       if (!await write(null, saved, revision)) throw new Error("Cancelled");
@@ -183,12 +230,14 @@ export function initVault({ readWill, restoreWill, getStep }) {
       return;
     }
     const toFile = event.submitter === backup;
-    if (saving && !toFile && saved && !confirm("Replace the saved draft in this browser with this version?")) return;
+    const toSnapshot = event.submitter === copy;
+    const item = selected();
+    if (saving && !toFile && !toSnapshot && saved && !confirm("Replace the saved draft in this browser with this version?")) return;
     const source = file.files[0];
     if (!saving && dirty && !confirm("Opening a draft replaces the current form, including unsaved changes. Continue?")) return;
     const version = revision;
     const expected = saved;
-    const optIn = auto.checked && navigator.locks && !source;
+    const optIn = auto.checked && navigator.locks && !source && !item;
     busy = true;
     const controls = [...form.elements].filter(el => !el.disabled);
     controls.forEach(el => el.disabled = true);
@@ -198,20 +247,25 @@ export function initVault({ readWill, restoreWill, getStep }) {
         const seal = await createSealer(pass.value);
         const text = await seal(snapshot());
         if (toFile) download(text);
-        else {
-          if (!await write(text, expected, version)) throw new Error("Cancelled");
+        else if (toSnapshot) {
+          saveVersion(localStorage, text, label.value.trim() || "Snapshot");
+          dirty = false;
+          report(sealer ? "Snapshot saved · autosave on" : "Snapshot saved");
+        } else {
+          if (!await write(text, expected, version, true)) throw new Error("Cancelled");
           dirty = false;
           stop("Saved · encrypted");
           if (optIn) enable(seal);
         }
-        status.textContent = toFile ? "Encrypted backup download started." : "Encrypted draft saved. Choose Resume to reopen it in this browser.";
+        status.textContent = toSnapshot ? "Snapshot saved. Choose Resume to restore it." : toFile ? "Encrypted backup download started." : "Encrypted draft saved. Choose Resume to reopen it in this browser.";
         form.reset();
         auto.checked = !!sealer;
       } else {
         if (source && source.size > maxBytes) throw new Error("File too large");
         let seal;
-        const { will, step } = await unlockDraft(source ? await source.text() : expected, pass.value, fn => seal = fn);
-        if (!source && (revision !== version || localStorage.getItem(storageKey) !== expected)) throw new Error("Draft changed");
+        const { will, step } = await unlockDraft(source ? await source.text() : item?.encrypted ?? expected, pass.value, fn => seal = fn);
+        if (!source && item && localStorage.getItem(item.id) !== item.raw) throw new Error("Version changed");
+        if (!source && !item && (revision !== version || localStorage.getItem(storageKey) !== expected)) throw new Error("Draft changed");
         stop();
         restoreWill(will, step);
         dirty = false;
@@ -230,5 +284,5 @@ export function initVault({ readWill, restoreWill, getStep }) {
   document.querySelectorAll("[data-vault]").forEach(button => {
     button.addEventListener("click", () => open(button.dataset.vault));
   });
-  return { open, changed, stop };
+  return { open, changed, stop, markSaved() { if (!pending) { dirty=false; report("Cloud version saved"); } }, reset() { stop("Manual save"); dirty = false; } };
 }

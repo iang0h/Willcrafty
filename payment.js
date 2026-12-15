@@ -16,9 +16,11 @@ function showReturn(params) {
   const title = dialog.querySelector("h3");
   const message = dialog.querySelector("p");
   const actions = dialog.querySelector(".dialog-actions");
-  let packUrl;
+  let packUrl, receiptUrl;
   dialog.addEventListener("close", () => {
+    if (receiptUrl) URL.revokeObjectURL(receiptUrl);
     if (packUrl) URL.revokeObjectURL(packUrl);
+    if (!params.has("checkout")) return;
     history.replaceState(null, "", location.pathname + location.search + "#pricing");
     dialog.remove();
     document.getElementById("pricing")?.scrollIntoView();
@@ -55,6 +57,16 @@ function showReturn(params) {
       message.textContent = plan.name + " · " + formatPrice(plan) + " · Reference " + order.reference;
       message.style.overflowWrap = "anywhere";
       retry.remove();
+      const receipt = document.createElement("a");
+      receipt.className = "button secondary";
+      receipt.download = "WillCrafty-receipt.txt";
+      receiptUrl = URL.createObjectURL(new Blob([
+        title.textContent, "\n", message.textContent, "\nCheckout created ",
+        order.created ? new Date(order.created * 1000).toISOString() : "Date unavailable", "\nCurrency MYR",
+      ], { type: "text/plain;charset=utf-8" }));
+      receipt.href = receiptUrl;
+      receipt.textContent = "Save receipt";
+      actions.prepend(receipt);
       if (order.pack) {
         message.append(" — Save this printable companion before closing. Export your will separately in the builder.");
         const download = document.createElement("a");
@@ -81,3 +93,40 @@ function showReturn(params) {
     }
   }
 }
+
+let historyRequest;
+document.addEventListener("willcrafty:account", async ({ detail }) => {
+  historyRequest?.abort();
+  const panel = document.getElementById("orderHistory");
+  if (!panel) return;
+  panel.replaceChildren();
+  if (!detail?.token) return;
+  const request = new AbortController();
+  historyRequest = request;
+  panel.textContent = "Looking up purchases…";
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + detail.token, "Content-Type": "application/json" },
+      body: JSON.stringify({ history: true }),
+      signal: request.signal,
+    });
+    if (!response.ok) throw new Error();
+    const { orders } = await response.json();
+    if (request.signal.aborted) return;
+    panel.textContent = orders.length ? "Purchase history" : "No purchases found for this email yet.";
+    for (const order of orders) {
+      const row = document.createElement("p");
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "button secondary";
+      open.textContent = "Open receipt & download";
+      open.onclick = () => showReturn(new URLSearchParams({ session_id: order.session_id }));
+      row.append(order.created_at.slice(0, 10) + " · " + getPlanById(order.plan_id).name +
+        " · RM" + (order.amount / 100).toFixed(2) + (order.live ? " " : " (test) "), open);
+      panel.append(row);
+    }
+  } catch {
+    if (!request.signal.aborted) panel.textContent = "Purchase history unavailable. Use the link in your receipt email or contact hello@willcrafty.com.";
+  }
+});

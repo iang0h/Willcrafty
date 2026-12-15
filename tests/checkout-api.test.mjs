@@ -8,7 +8,7 @@ test("getCheckoutPlan exposes paid monetization plans only", () => {
   assert.equal(checkout.getCheckoutPlan("free"), null);
   assert.equal(checkout.getCheckoutPlan("plus").amount, 14900);
   assert.equal(checkout.getCheckoutPlan("review").amount, 49900);
-  assert.equal(checkout.getCheckoutPlan("family").amount, 89900);
+  assert.equal(checkout.getCheckoutPlan("family").amount, 24900);
 });
 
 test("buildCheckoutParams creates a MYR one-time Stripe Checkout payload", () => {
@@ -110,4 +110,63 @@ test("only a paid, matching Stripe session releases the signing companion", asyn
   assert.equal(res.json.paid, true);
   assert.match(res.json.pack, /Witness checklist/);
   assert.doesNotMatch(res.body, /private@example/);
+});
+
+import webhook from "../api/webhook.js";
+import { Readable } from "node:stream";
+import { createHmac } from "node:crypto";
+
+test("Stripe webhook rejects invalid events, records purchases once and retries failed email", async (t) => {
+  const original = process.env;
+  process.env = { ...original, STRIPE_WEBHOOK_SECRET: "fixture", SUPABASE_URL: "https://example.test",
+    SUPABASE_SERVICE_ROLE_KEY: "mock", SITE_URL: "https://shop.example", RESEND_API_KEY: "mock",
+    RESEND_FROM: "shop@example.org", STRIPE_SECRET_KEY: "mock" };
+  t.after(() => { process.env = original; });
+  const now = Math.floor(Date.now() / 1000);
+  const session = {
+    id: "cs_live_123456789012", payment_intent: "pi_123", payment_status: "paid", status: "complete",
+    customer_details: { email: "Maya@Example.com" }, amount_total: 14900, currency: "myr",
+    mode: "payment", livemode: true, metadata: { planId: "plus", planName: "WillCrafty Plus", product: "willcrafty" },
+  };
+  let stored, sends = 0, verified = false, historyFilter;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (String(url).includes("resend.com")) {
+      sends++;
+      assert.match(JSON.parse(opts.body).text, /https:\/\/shop.example\/#checkout=success/);
+      assert.equal(opts.headers["Idempotency-Key"], "willcrafty/pi_123");
+      return Response.json({}, { status: sends === 1 ? 503 : 200 });
+    }
+    if (url.pathname.includes("/auth/")) return Response.json({ email: "Maya@example.com", email_confirmed_at: verified });
+    if (opts.method === "POST") stored ??= JSON.parse(opts.body);
+    if (opts.method === "PATCH") Object.assign(stored, JSON.parse(opts.body));
+    if (url.searchParams.has("email")) historyFilter = url.searchParams.get("email");
+    return Response.json([stored]);
+  });
+  async function post(time = now, key = "fixture") {
+    const body = JSON.stringify({ type: "checkout.session.completed", created: now, data: { object: session } });
+    const req = Readable.from([Buffer.from(body)]);
+    req.method = "POST";
+    const sig = createHmac("sha256", key).update(time + "." + body).digest("hex");
+    req.headers = { "stripe-signature": "t=" + time + ",v1=" + sig };
+    const response = createMockResponse();
+    await webhook(req, response);
+    return response.statusCode;
+  }
+  assert.equal(await post(now, "wrong"), 400);
+  assert.equal(await post(now - 1000), 400);
+  assert.equal(stored, undefined);
+  assert.equal(await post(), 503);
+  assert.equal(stored.email, "maya@example.com");
+  assert.equal(await post(), 200);
+  assert.ok(stored.emailed_at);
+  assert.equal(await post(), 200);
+  assert.equal(sends, 2);
+  const req = { method: "POST", headers: { authorization: "Bearer fixture" }, body: { history: true, email: "wrong@example.com" } };
+  const result = createMockResponse();
+  await checkout(req, result);
+  assert.equal(result.statusCode, 401);
+  verified = true;
+  await checkout(req, result);
+  assert.equal(result.statusCode, 200);
+  assert.equal(historyFilter, 'eq.maya@example.com');
 });

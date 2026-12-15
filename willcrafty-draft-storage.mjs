@@ -23,7 +23,20 @@ async function keyFor(passphrase, salt) {
   );
 }
 
+function isJSON(value, depth = 0) {
+  if (depth > 48) return false;
+  if (value === null || typeof value === "string" || typeof value === "boolean" || Number.isFinite(value)) return true;
+  if (Array.isArray(value)) return value.every(item => isJSON(item, depth + 1));
+  return typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value))
+    && Object.values(value).every(item => isJSON(item, depth + 1));
+}
+
 function validate({ will, step }) {
+  const plan = will.planning;
+  if (plan !== undefined && (!plan || typeof plan !== "object" || Array.isArray(plan)
+    || !isJSON(plan) || encoder.encode(JSON.stringify(plan)).length > 512000)) {
+    throw new Error("Invalid planning details");
+  }
   const record = item => item && typeof item === "object" && !Array.isArray(item)
     && Object.entries(item).every(([k, v]) => /^[a-z][a-zA-Z]*$/.test(k) && typeof v === "string");
   if (!Number.isInteger(step) || step < 0 || step > 5 ||
@@ -76,4 +89,32 @@ export function updateLocal(storage, name, expected, next, current) {
   if (next === null) storage.removeItem(name);
   else storage.setItem(name, next);
   return true;
+}
+
+const historyPrefix = "willcrafty.history.v1.";
+
+export function saveVersion(storage, encrypted, label = "") {
+  const time = Date.now();
+  const id = historyPrefix + crypto.randomUUID();
+  const entry = { time, label: label.trim().slice(0, 48), encrypted };
+  storage.setItem(id, JSON.stringify(entry));
+  return id;
+}
+
+export function listVersions(storage) {
+  const versions = [];
+  for (let i = 0; i < storage.length; i++) {
+    const id = storage.key(i);
+    if (!id?.startsWith(historyPrefix)) continue;
+    const raw = storage.getItem(id);
+    try {
+      const { time, label, encrypted } = JSON.parse(raw);
+      if (typeof label === "string" && Number.isFinite(time) && typeof encrypted === "string") {
+        versions.push({ id, time, label, encrypted, raw });
+      }
+    } catch {
+      // A damaged snapshot must not block access to the others.
+    }
+  }
+  return versions.sort((a, b) => b.time - a.time);
 }

@@ -1,0 +1,31 @@
+.toolkit {width:min(94vw,820px);max-height:92dvh;overflow:auto;padding:0;border:2px solid var(--ink);border-radius:22px;background:var(--cream);color:var(--ink);box-shadow:4px 5px var(--ink)}
+.toolkit::backdrop {background:#21173470;backdrop-filter:blur(5px)}
+.toolkit header,.toolkit nav {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 4%;background:var(--lavender)}
+.toolkit header {position:sticky;top:0;z-index:2}
+.toolkit h2 {font-size:clamp(24px,4vw,36px)}
+.toolkit h3 {font-size:28px}
+.toolkit nav {justify-content:start;flex-wrap:wrap;padding-top:0;border-bottom:2px solid}
+.toolkit nav button {font-size:15px;min-height:38px;padding-inline:13px}
+.toolkit nav [aria-pressed=true] {background:var(--ink);color:white}
+.toolkit section,.toolkit footer {padding:24px 4%;line-height:1.5}
+.toolkit footer {font-size:14px;background:var(--wash)}
+.toolkit fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;padding:16px;background:white;min-width:0;gap:12px;margin:20px 0}
+.toolkit legend,.toolkit label {font-weight:600;color:var(--ink)}
+.toolkit legend:first-letter,.toolkit label:first-letter {text-transform:uppercase}
+.toolkit :is(input,textarea,select) {font-size:16px;font-weight:400;scroll-margin-top:105px}
+.toolkit section>.button {margin:16px 8px 0 0}
+.toolkit .remove-row {justify-self:start}
+.tool-family,.tool-estate {display:grid;gap:14px;padding:20px;background:#eee8ff;border-radius:15px;overflow-wrap:anywhere}
+.tool-family div {display:flex;flex-wrap:wrap;justify-content:center;position:relative;gap:6px}
+.tool-family div+div:before {content:"";position:absolute;top:-14px;height:14px;border-left:2px solid;left:50%}
+.tool-family span,.tool-family strong {display:grid;align-content:center;background:white;padding:8px 14px;text-align:center;border:1.5px solid;border-radius:15px}
+.tool-family strong {background:var(--yellow)}
+.tool-family small {font-size:13px;color:var(--muted)}
+.tool-estate {grid-template-columns:repeat(auto-fit,minmax(160px,1fr));background:var(--mint)}
+.tool-estate strong {display:block;font-size:20px}
+@media(max-width:560px){.toolkit fieldset{grid-template-columns:minmax(0,1fr)}.toolkit nav button{font-size:14px;padding-inline:10px}.toolkit header .button{width:auto}}
+@media print {
+ body:has(.planning-print)>*:not(.planning-print){display:none!important}
+ body>.planning-print {display:block!important;overflow-wrap:anywhere;white-space:pre-wrap}
+ .planning-print h2 {font:700 22pt Georgia,serif}
+}

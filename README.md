@@ -44,7 +44,7 @@ The app keeps basic drafting free and charges for support layers:
 - `Free Draft`: RM0 self-help draft and export
 - `WillCrafty Plus`: RM149 execution pack
 - `Expert Review`: RM499+ human review intake
-- `Family Pack`: RM899+ two coordinated wills
+- `Family Pack`: RM249+ two coordinated wills
 
 Plus uses the Vercel serverless endpoint at `/api/checkout` to create one-time Stripe Checkout Sessions in MYR. The browser never receives the Stripe secret key.
 

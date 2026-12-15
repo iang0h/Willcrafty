@@ -1,0 +1,23 @@
+.main-nav button,.workbench button,footer button {color:var(--ink);font:inherit;cursor:pointer;border:0;background:none;font-weight:550}
+.main-nav button {padding:10px;border-radius:30px}
+.main-nav button:hover {background:#ffffff55}
+.workbench {display:flex;gap:18px;margin:0 0 20px;flex-wrap:wrap}
+.workbench button,footer button {padding:4px 0;text-decoration:underline;text-underline-offset:5px}
+#pair {margin-top:12px;overflow-wrap:anywhere;font-weight:600}
+#pair input {accent-color:var(--brand-strong);padding:0;cursor:pointer}
+#pair button {justify-self:start}
+#planning p {margin-bottom:20px}
+#planning .tour {display:inline-block;margin:16px}
+#policy h2 {font-size:32px}
+#policy p {line-height:1.5;margin:0}
+footer {text-align:center;padding:24px}
+@media(max-width:1100px){
+ .main-nav {gap:0}
+ .main-nav a,.main-nav button {font-size:14px;padding:8px}
+ .site-header {gap:10px}
+}
+@media(max-width:920px){
+ .main-nav {max-height:75dvh;overflow:auto}
+ .main-nav button,.main-nav a {text-align:left;font-size:17px;padding:12px}
+ .workbench {gap:14px;font-size:14px}
+}

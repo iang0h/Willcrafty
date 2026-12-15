@@ -1,11 +1,13 @@
+import { initDocuments, syncDocuments, validateDraft as validateWill, previewDraft as buildWillDocument, printDraft } from "./documents.js";
+import { initPlanner } from "./planner.js";
 import {
-  buildWillDocument,
+
   equalShares,
   numericShare,
   createNotificationDraft,
   generateFileName,
   toWordHtml,
-  validateWill,
+
 } from "./willcrafty-core.mjs";
 import {
   createPlanLeadDraft,
@@ -38,7 +40,7 @@ const ringFill = document.querySelector(".ring-fill");
 const preview = document.querySelector("#willPreview");
 const validationPanel = document.querySelector("#validationPanel");
 const notificationList = document.querySelector("#notificationList");
-const printDocument = document.querySelector("#printDocument");
+
 const notifyDialog = document.querySelector("#notifyDialog");
 const notifyTo = document.querySelector("#notifyTo");
 const notifySubject = document.querySelector("#notifySubject");
@@ -108,6 +110,23 @@ const starterWill = {
   guardians: [],
 };
 
+initDocuments(form);
+const planner = initPlanner({readWill, onChange: () => vault?.changed()});
+const pair = document.querySelector("#pair");
+const slider = pair.querySelector("input");
+function showPair() {
+  const [a,b] = readWill().beneficiaries;
+  document.querySelector("#pairValues").textContent =
+    (a?.fullName || "First") + " " + slider.value + "% · " + (b?.fullName || "Second") + " " + (100 - slider.value) + "%";
+}
+slider.addEventListener("input", showPair);
+pair.querySelector("button").onclick = () => {
+  form.elements.namedItem("beneficiaries.0.share").value = slider.value;
+  form.elements.namedItem("beneficiaries.1.share").value = 100 - slider.value;
+  rounding.textContent = "";
+  acknowledged.clear();
+  updateComputedPanels(true);
+};
 renderRepeaters(starterWill);
 renderPricing();
 bindEvents();
@@ -124,7 +143,10 @@ function updateSample() {
 }
 split.addEventListener("input", updateSample);
 updateSample();
-vault = initVault({readWill, getStep: () => currentStep, restoreWill(will, step) {
+function restoreWill(will, step) {
+  planner.restore(will.planning?.tools || {});
+  printClear();
+
   form.reset();
   acknowledged.clear();
   renderRepeaters(will);
@@ -137,7 +159,28 @@ vault = initVault({readWill, getStep: () => currentStep, restoreWill(will, step)
   form.elements.wishes.value = will.wishes;
   location.hash = "create";
   showStep(step);
-}});
+}
+function printClear() {
+  document.querySelector("#printDocument").replaceChildren();
+  notifyBody.value = "";
+  notifyTo.textContent = notifySubject.textContent = "";
+  mailtoLink.removeAttribute("href");
+}
+const getStep = () => currentStep;
+vault = initVault({readWill, getStep, restoreWill});
+document.querySelectorAll("[data-tools]").forEach(button => button.onclick = () => {
+  location.hash = "create";
+  planner.open();
+});
+document.querySelectorAll("[data-policy]").forEach(button => button.onclick = () => document.querySelector("#policy").showModal());
+document.querySelector("#newDraft").onclick = () => {
+  if (!confirm("Clear this form and planning notes? Unsaved edits will be lost. Saved drafts remain available under Resume draft.")) return;
+  vault.reset();
+  restoreWill({...starterWill, testator:{}, executor:{}, wishes:""}, 0);
+};
+import("./accounts.js").then(({initAccounts}) => initAccounts({
+  readWill, getStep, restoreWill, markSaved: () => vault.markSaved(), beforeRestore: () => vault.reset()
+})).catch(() => { document.querySelector("[data-account]").hidden = true; });
 form.addEventListener("submit", event => event.preventDefault());
 
 function bindEvents() {
@@ -148,7 +191,7 @@ function bindEvents() {
   }
   menu(false);
   toggle.addEventListener("click", () => menu(!document.body.classList.contains("nav-open")));
-  document.querySelectorAll(".main-nav a, .brand, .resume").forEach(link => {
+  document.querySelectorAll(".main-nav a, .main-nav button, .brand, .resume").forEach(link => {
     link.addEventListener("click", () => menu(false));
   });
   document.addEventListener("keydown", event => {
@@ -160,7 +203,7 @@ function bindEvents() {
   matchMedia("(max-width: 920px)").addEventListener("change", () => menu(false));
 
   form.addEventListener("input", event => {
-    if (notificationList.contains(event.target)) return;
+    if (event.target === slider || notificationList.contains(event.target)) return;
     if (event.target.name.startsWith("beneficiaries.")) {
       rounding.textContent = "";
       acknowledged.clear();
@@ -181,7 +224,7 @@ function bindEvents() {
       : extra ? "The first " + extra + " people each get an extra 0.01 percentage point to make 100%." : "";
     updateComputedPanels(true);
   });
-  form.addEventListener("change", event => { if (!notificationList.contains(event.target)) updateComputedPanels(); });
+  form.addEventListener("change", event => { if (event.target !== slider && !notificationList.contains(event.target)) updateComputedPanels(); });
 
   document.querySelector("#prevStep").addEventListener("click", () => {
     showStep(Math.max(0, currentStep - 1));
@@ -324,6 +367,7 @@ function readWill() {
     beneficiaries: [],
     assets: [],
     guardians: [],
+    planning: { tools: planner.read() },
     wishes: data.get("wishes") || "",
   };
 
@@ -344,6 +388,7 @@ function readWill() {
 }
 
 function updateComputedPanels(edited = false) {
+  syncDocuments(form);
   const will = readWill();
   const result = validateWill(will);
   const documentText = buildWillDocument(will);
@@ -354,6 +399,11 @@ function updateComputedPanels(edited = false) {
   const invalid = will.beneficiaries.some(b => b.share.trim() && !numericShare(b.share));
   const remainder = Math.abs(10000 - allocated) / 100;
   divide.disabled = shares.length === 0;
+  pair.hidden = shares.length !== 2;
+  if (!pair.hidden) {
+    slider.value = shares[0] > 0 && shares[0] < 10000 ? Math.round(shares[0]/100) : 50;
+    showPair();
+  }
   document.querySelector("#allocation").textContent = invalid ? "Check your percentages"
     : allocated === 10000 ? "100% allocated" : (allocated / 100) + "% allocated · " + remainder + (allocated > 10000 ? "% over" : "% left");
   const bar = document.querySelector(".allocation-bar");
@@ -487,8 +537,7 @@ function printWill() {
 
   if (!result.isValid) return;
 
-  printDocument.textContent = buildWillDocument(will);
-  window.print();
+  printDraft(will);
 }
 
 function saveBlob(blob, fileName) {
